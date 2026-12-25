@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Absensi Shift 1 A</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"] }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { -webkit-font-smoothing: antialiased; }
+        .table-scroll::-webkit-scrollbar { height: 10px; }
+        .table-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 999px; }
+        .table-scroll::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 999px; }
+        .remark-select option { background: white; color: #1e293b; }
+        @media (max-width: 640px) {
+            header > div { align-items: flex-start; flex-direction: column; }
+            main { padding: .75rem !important; }
+            main > section:first-child > div:first-child {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            main > section:first-child > div:first-child > div:first-child,
+            main > section:first-child > div:first-child > button:nth-of-type(1) {
+                grid-column: 1 / -1;
+            }
+            main > section:first-child > div:first-child > div { min-width: 0; }
+            main > section:first-child > div:first-child input,
+            main > section:first-child > div:first-child select,
+            main > section:first-child > div:first-child button { box-sizing: border-box; width: 100%; }
+            main > section:first-child > div:first-child button { padding-left: .5rem; padding-right: .5rem; }
+            .table-scroll { -webkit-overflow-scrolling: touch; touch-action: pan-x; }
+            #attendanceTable { font-size: 12px; }
+            .remark-select { min-height: 42px; font-size: 12px; }
+        }
+        @media print {
+            body { background: white !important; }
+            header { background: white !important; color: #0f172a !important; border: 0 !important; box-shadow: none !important; }
+            .no-print, footer { display: none !important; }
+            main { max-width: none !important; margin: 0 !important; padding: 0 !important; }
+            section { border: 0 !important; box-shadow: none !important; padding: 4px !important; }
+            .table-scroll { overflow: visible !important; }
+            table { min-width: 0 !important; font-size: 8px; }
+            th, td { padding: 3px !important; }
+            input, select { appearance: none; border: 0 !important; background: transparent !important; padding: 1px !important; }
+            @page { size: landscape; margin: 8mm; }
+        }
+    </style>
+</head>
+
+<body class="min-h-screen bg-slate-100 font-sans text-slate-800">
+    <header class="border-b border-sky-700/30 bg-gradient-to-r from-slate-950 via-sky-950 to-sky-800 text-white shadow-lg">
+        <div class="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-4 px-4 py-6 sm:px-6 lg:px-8">
+            <div>
+                <p class="mb-1 text-xs font-bold uppercase tracking-[0.24em] text-sky-300">Manajemen Kepegawaian</p>
+                <h1 class="text-2xl font-black tracking-tight sm:text-3xl">ABSENSI KARYAWAN</h1>
+                <div class="mt-1 text-sm text-sky-100"><span id="shiftHeader">SHIFT A组</span> · Formulir kehadiran harian</div>
+            </div>
+            <div id="todayLabel" class="rounded-xl border border-white/15 bg-white/10 px-4 py-2 text-sm font-semibold text-sky-50 shadow-sm backdrop-blur"></div>
+        </div>
+    </header>
+    <main class="mx-auto max-w-[1500px] px-3 py-5 sm:px-6 lg:px-8">
+        <section class="no-print mb-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_10px_30px_rgba(15,23,42,.08)] sm:p-5">
+            <div class="flex flex-wrap items-end gap-3">
+                <div class="grid gap-1.5"><label class="text-xs font-bold text-slate-500" for="shift">SHIFT / KELOMPOK</label><select class="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100" id="shift"><option value="SHIFT 1 A组" selected>Shift A</option><option value="SHIFT 1 B组">Shift B</option><option value="SHIFT 1 C组">Shift C</option></select></div>
+                <div class="grid gap-1.5"><label class="text-xs font-bold text-slate-500" for="attendanceType">JENIS ABSENSI</label><select class="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100" id="attendanceType"><option value="SHIFT" selected>Shift (PAGI–MALAM–OFF)</option><option value="NONSHIFT_SIANG">Nonshift Siang</option><option value="NONSHIFT_MALAM">Nonshift Malam</option></select></div>
+                <div class="grid gap-1.5"><label class="text-xs font-bold text-slate-500" for="startDate">TANGGAL MULAI</label><input class="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100" id="startDate" type="date" value="2026-11-18"></div>
+                <div class="grid gap-1.5"><label class="text-xs font-bold text-slate-500" for="days">JUMLAH HARI</label><select class="h-10 min-w-24 rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100" id="days"><option>1</option><option>7</option><option selected>8</option><option>14</option><option>30</option></select></div>
+                <button class="h-10 rounded-lg bg-sky-600 px-4 text-sm font-bold text-white shadow-sm transition hover:bg-sky-700" id="refresh">Tampilkan tanggal</button>
+                <button class="h-10 rounded-lg border border-slate-300 bg-slate-50 px-3 text-sm font-bold text-slate-700 transition hover:bg-slate-100" id="addEmployee">＋ Tambah karyawan</button>
+                <button class="h-10 rounded-lg border border-slate-300 bg-slate-50 px-3 text-sm font-bold text-slate-700 transition hover:bg-slate-100" id="editEmployee">Edit karyawan</button>
+                <button class="h-10 rounded-lg bg-red-50 px-3 text-sm font-bold text-red-700 transition hover:bg-red-100" id="deleteEmployee">Hapus karyawan</button>
+                <button class="h-10 rounded-lg border border-slate-300 bg-slate-50 px-3 text-sm font-bold text-slate-700 transition hover:bg-slate-100" id="export">Export CSV</button>
+                <button class="h-10 rounded-lg border border-sky-300 bg-sky-50 px-3 text-sm font-bold text-sky-700 transition hover:bg-sky-100" id="exportPdf">Export PDF</button>
+                <button class="h-10 rounded-lg border border-emerald-300 bg-emerald-50 px-3 text-sm font-bold text-emerald-700 transition hover:bg-emerald-100" id="exportPng">Export PNG</button>
+                <button class="h-10 rounded-lg bg-red-50 px-3 text-sm font-bold text-red-700 transition hover:bg-red-100" id="reset">Reset absensi</button>
+            </div>
+            <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div class="rounded-xl border border-sky-100 bg-sky-50 p-3"><b id="total" class="block text-2xl font-black text-sky-950">0</b><span class="text-xs font-semibold text-slate-500">Total karyawan</span></div>
+                <div class="rounded-xl border border-emerald-100 bg-emerald-50 p-3"><b id="present" class="block text-2xl font-black text-emerald-700">0</b><span class="text-xs font-semibold text-slate-500">Shift PAGI</span></div>
+                <div class="rounded-xl border border-rose-100 bg-rose-50 p-3"><b id="leave" class="block text-2xl font-black text-rose-700">0</b><span class="text-xs font-semibold text-slate-500">Shift MALAM</span></div>
+                <div class="rounded-xl border border-slate-200 bg-slate-50 p-3"><b id="unfilled" class="block text-2xl font-black text-slate-600">0</b><span class="text-xs font-semibold text-slate-500">OFF / Libur</span></div>
+            </div>
+        </section>
+        <section class="mb-5 rounded-2xl border border-slate-200 bg-white p-3 shadow-[0_10px_30px_rgba(15,23,42,.08)] sm:p-5">
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <div><strong id="tableTitle" class="text-base font-black text-slate-900">SHIFT A组</strong><div class="mt-0.5 text-xs text-slate-500">Pola jadwal otomatis: PAGI, MALAM, OFF (berulang).</div></div>
+                <div class="no-print rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-500">Data tersimpan otomatis di browser ini</div>
+            </div>
+            <div class="table-scroll overflow-auto rounded-xl border border-slate-300">
+                <table id="attendanceTable" class="min-w-[1300px] border-collapse bg-white text-center text-xs"><thead id="thead"></thead><tbody id="tbody"></tbody></table>
+            </div>
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <strong id="nonShiftTitle" class="text-base font-black text-slate-900">ABSENSI KARYAWAN NONSHIFT SIANG</strong>
+                    <div class="mt-0.5 text-xs text-slate-500">Pilih keterangan kehadiran untuk setiap karyawan nonshift.</div>
+                </div>
+                <label class="grid gap-1.5 text-xs font-bold text-slate-500" for="nonShiftPeriod">JADWAL NONSHIFT
+                    <select id="nonShiftPeriod" class="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100">
+                        <option value="SIANG" selected>Nonshift Siang</option>
+                        <option value="MALAM">Nonshift Malam</option>
+                    </select>
+                </label>
+            </div>
+            <div class="table-scroll overflow-auto rounded-xl border border-slate-300">
+                <table id="nonShiftTable" class="min-w-[1300px] border-collapse bg-white text-center text-xs"><thead id="nonShiftThead"></thead><tbody id="nonShiftTbody"></tbody></table>
+            </div>
+            <div class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+                <div class="rounded-xl border border-emerald-100 bg-emerald-50 p-3"><b id="hadirCount" class="block text-2xl font-black text-emerald-700">0</b><span class="text-xs font-semibold text-slate-500">Hadir</span></div>
+                <div class="rounded-xl border border-rose-100 bg-rose-50 p-3"><b id="terlambatCount" class="block text-2xl font-black text-rose-700">0</b><span class="text-xs font-semibold text-slate-500">Terlambat</span></div>
+                <div class="rounded-xl border border-sky-100 bg-sky-50 p-3"><b id="izinCount" class="block text-2xl font-black text-sky-700">0</b><span class="text-xs font-semibold text-slate-500">Izin</span></div>
+                <div class="rounded-xl border border-amber-100 bg-amber-50 p-3"><b id="sakitCount" class="block text-2xl font-black text-amber-700">0</b><span class="text-xs font-semibold text-slate-500">Sakit</span></div>
+                <div class="rounded-xl border border-indigo-100 bg-indigo-50 p-3"><b id="cutiCount" class="block text-2xl font-black text-indigo-700">0</b><span class="text-xs font-semibold text-slate-500">Cuti</span></div>
+                <div class="rounded-xl border border-violet-100 bg-violet-50 p-3"><b id="cutiTahunanCount" class="block text-2xl font-black text-violet-700">0</b><span class="text-xs font-semibold text-slate-500">Cuti Tahunan</span></div>
+                <div class="rounded-xl border border-red-100 bg-red-50 p-3"><b id="mangkirCount" class="block text-2xl font-black text-red-700">0</b><span class="text-xs font-semibold text-slate-500">Mangkir</span></div>
+                <div class="rounded-xl border border-teal-100 bg-teal-50 p-3"><b id="setengahHariCount" class="block text-2xl font-black text-teal-700">0</b><span class="text-xs font-semibold text-slate-500">Masuk Setengah Hari</span></div>
+            </div>
+        </section>
+        <footer class="pb-5 text-center text-xs text-slate-500">Website Absensi Shift · Simpan data secara lokal pada perangkat yang digunakan.</footer>
+    </main>
+    <script>
+        // DATA SHIFT A
+        const initialGroupsA = [
+            { name: "Wakil Foreman General Worker", employees: [
+                ["8230315016", "Julkifli Ratumasa", "Wakil Foreman General Worker"]
+            ] },
+            { name: "Operator DT 10 Bola", employees: [
+                ["8221029055", "Jacky Christan Mamahani", "Operator DT 10 Bola 后八轮 司机"]
+            ] },
+            { name: "Operator loader 铲车司机", employees: [
+                ["8230828020", "La Ode Gito", "Operator loader 铲车司机"],
+                ["8241111108", "Renaldo  Josep Paron", "Operator loader 铲车司机"],
+                ["8240227009", "La Ode Nurdan", "Operator loader 铲车司机"],
+                ["8241116015", "Popi Sutrisno", "Operator loader 铲车司机"],
+                ["8230428060", "Chardavan Ngetje", "Operator loader 铲车司机"],
+                ["8220220021", "Kamarudin", "Operator loader 铲车司机"]
+            ] },
+            { name: "Operator Forklift 叉车司机", employees: [
+                ["8221202009", "Hani Makawimbang", "Operator Forklift 叉车司机"],
+            ] },
+            { name: "Welder 焊工", employees: [
+                ["8250728070", "Willy Gideon Leleury", "Welder 焊工"],
+                ["8250809113", "Aldi Arianto Pianaung", "Welder 焊工"],
+                ["8250809117", "Yogi Bunahiri", "Welder 焊工"],
+                ["8251127044", "Galang Riski Soulisa", "Welder 焊工"],
+                ["8221116024", "Mursal Yusup", "Welder 焊工"],
+                ["8250721049", "Muh. Irvan Arfandy H", "Welder 焊工"],
+                ["8241119163", "Nasrul Aris", "Welder 焊工"]
+            ] },
+            { name: "General Worker 普工", employees: [
+                ["8250726058", "Bil Husni Ahmad Djokja", "General Worker 普工"],
+                ["8251006065", "Gifari Selang", "General Worker 普工"],
+                ["8260107020", "Sahrul", "General Worker 普工"],
+                ["8260107017", "Muhidin", "General Worker 普工"],
+                ["8250714073", "Sabarudin", "General Worker 普工"],
+                ["8240705179", "Aron Stepen Meutte", "General Worker 普工"],
+                ["8260914053", "Handri Saomole", "General Worker 普工"],
+                ["8250729043", "Kiong Jefitro Tjuana", "General Worker 普工"],
+            ] }
+        ];
+
+        // DATA SHIFT B
+        const initialGroupsB = [
+            { name: "Wakil Foreman General Worker", employees: [
+                ["8210715001", "Bahtiar Umasangaji", "Wakil Foreman General Worker"]
+            ] },
+            { name: "Operator DT 10 Bola", employees: [
+               ["8210702015", "Gugus Awal Yulisyanto", "Operator DT 10 Bola 后八轮 司机"]
+            ] },
+            { name: "Operator loader 铲车司机", employees: [
+                ["8230828013", "Victor Marios Kailem", "Operator loader 铲车司机"],
+                ["8250711084", "Muh Alam Adnan", "Operator loader 铲车司机"],
+                ["8240922067", "Dolfi Labudo", "Operator loader 铲车司机"],
+                ["8221202011", "Richy Aldinal Karaeng", "Operator loader 铲车司机"],
+                ["8251017104", "Sendi Uwen", "Operator loader 铲车司机"],
+                ["8250711082", "Aswan", "Operator loader 铲车司机"],
+                ["8241111097", "Efrein Selong", "Operator loader 铲车司机"]
+            ] },
+            { name: "Operator Forklift 叉车司机", employees: [
+                ["8210709008", "Andriawan Diga", "Operator Forklift 叉车司机"]
+            ] },
+            { name: "Welder 焊工", employees: [
+                ["8230511025", "Christian Teng", "Welder 焊工"],
+                ["8250729041", "Andri Rahmat Moha", "Welder 焊工"],
+                ["8250728069", "Rizky Wahyu Ramadhan", "Welder 焊工"],
+                ["8250728068", "Nobertus Ricard Patty", "Welder 焊工"],
+                ["8250721052", "Rahmat Maulana", "Welder 焊工"],
+                ["8241106133", "M. Malik Maulana", "Welder 焊工"]
+            ] },
+            { name: "General Worker 普工", employees: [
+                ["8240706050", "Idris huath", "General Worker 普工"],
+                ["8250721042", "Junior Rivaldo Yunga", "General Worker 普工"],
+                ["8250726057", "Aji Anasir Kurnia Wahyudi", "General Worker 普工"],
+                ["8230701103", "Rizki Musa", "General Worker 普工"],
+                ["8250327026", "Ruhut Adario Sudianto Pasaribu", "General Worker 普工"],
+                ["8260108087", "Ahmad Rusli", "General Worker 普工"],
+                ["8260108089", "Muhamad Edwin Din", "General Worker 普工"],
+                ["8260915070", "Ramdun", "General Worker 普工"]
+            ] }
+        ];
+
+        // DATA SHIFT C
+        const initialGroupsC = [
+            /*
+            { name: "Wakil Foreman General Worker", employees: [
+                ["8210715001", "Bahtiar Umasangaji", "Wakil Foreman General Worker"]
+            ] },
+             */
+            { name: "Operator DT 10 Bola", employees: [
+               ["8230726031", "Rizal K. Akuba", "Operator DT 10 Bola 后八轮 司机"]
+            ] },
+            { name: "Operator loader 铲车司机", employees: [
+               ["8250711083", "Kadir Yehelissa", "Operator loader 铲车司机"],
+               ["8230705032", "Abdul Haer Wali", "Operator loader 铲车司机"],
+               ["8230522003", "Ade Hasim", "Operator loader 铲车司机"],
+               ["8230723043", "Suyanto Ubwarin", "Operator loader 铲车司机"],
+               ["8240609020", "Yuyun Naipon", "Operator loader 铲车司机"],
+               ["8230115011", "Muthalib Umasugi", "Operator loader 铲车司机"],
+               ["8230115018", "La Hadiana", "Operator loader 铲车司机"]
+            ] },
+            { name: "Operator Forklift 叉车司机", employees: [
+                ["8230420027", "Azwan", "Operator Forklift 叉车司机"]
+            ] },
+            { name: "Welder 焊工", employees: [
+                ["8250721045", "Farhan", "Welder 焊工"],
+                ["8250809116", "Raisya Aswad", "Welder 焊工"],
+                ["8240228077", "Fajrin Dwi", "Welder 焊工"],
+                ["8260317018", "Fajri Ramadhan Abdul Kadir Bangi", "Welder 焊工"],
+                ["8250322008", "Jufar", "Welder 焊工"],
+                ["8251103085", "Muh. Zubair", "Welder 焊工"],
+                ["8250728071", "Yoel Gaspar Latupeirissa", "Welder 焊工"]
+            ] },
+            { name: "General Worker 普工", employees: [
+                ["8250726060", "La Daswan", "General Worker 普工"],
+                ["8250726062", "Sukemi Said", "General Worker 普工"],
+                ["8240706051", "Kamarudin", "General Worker 普工"],
+                ["8241021030", "Chairil Farhan Bakri", "General Worker 普工"],
+                ["8240708154", "Rahmat Bunelo", "General Worker 普工"],
+                ["8231007078", "Fauzi Makatita", "General Worker 普工"],
+                ["8260915062", "Ajrin Lumbessy", "General Worker 普工"],
+                ["8260915063", "Alfikar Yanto", "General Worker 普工"]
+            ] }
+        ];
+
+        // DATA NONSHIFT SIANG
+        const initialGroupsNonShiftSiang = [
+            { name: "Translator 翻译", employees: [
+                ["6240530016", "Sudiman", "Translator 翻译"]
+            ] },
+            { name: "Wakil Foreman Welder", employees: [
+                ["8230108027", "La Sadula", "Wakil Foreman Welder"]
+            ] },
+            { name: "Foreman Operator Mixer Truck", employees: [
+                ["8190221001", "Barto Gorahe", "Foreman Operator Mixer Truck"],
+                ["8220114037", "Heskiel Adinus", "Wakil Foreman Operator Mixer Truck"]
+            ] },
+            { name: "Operator DT 10 Bola", employees: [
+               ["8220124042", "Doddy Novianto Watung", "Operator DT 10 Bola 后八轮 司机"]
+            ] },
+            { name: "Operator loader 铲车司机", employees: [
+                ["8230416015", "Riwancen Carolus Simbolon", "Operator loader 铲车司机"]
+            ] },
+            { name: "Operator Excavator", employees: [
+                ["8230612008", "Muhlar", "Operator Excavator"],
+                ["8231029042", "Nur Rahmad", "Operator Excavator"]
+            ] },
+            { name: "Welder 焊工", employees: [
+                ["8250809114", "Edi Tomia", "Welder 焊工"],
+                ["8250721051", "Mursil Ali", "Welder 焊工"],
+                ["8251127045", "Isra", "Welder 焊工"],
+                ["8241126098", "Mohammad Senol", "Welder 焊工"]
+
+            ] },
+            { name: "General Worker 普工", employees: [
+                ["8251006068", "M. Syahdan", "General Worker 普工"]
+            ] },
+            { name: "Junior Safety Industri", employees: [
+                ["8231001019", "Haryono Sangaji", "Junior Safety Industri"]
+            ] }
+        ];
+
+        // DATA NONSHIFT MALAM
+        const initialGroupsNonShiftMalam = [
+            { name: "Wakil Foreman Translator 翻译副班长", employees: [
+                ["6230701022", "Ngui Se Khim", "Wakil Foreman Translator 翻译副班长"]
+            ] },
+            /*
+            { name: "Foreman Operator Mixer Truck", employees: [
+                ["8190221001", "Barto Gorahe", "Foreman Operator Mixer Truck"],
+                ["8220114037", "Heskiel Adinus", "Wakil Foreman Operator Mixer Truck"]
+            ] },
+             */
+            { name: "Operator loader 铲车司机", employees: [
+                ["8230828020", "La Ode Gito", "Operator loader 铲车司机"]
+            ] },
+            { name: "Junior Safety Industri", employees: [
+                ["8240301002", "Rafdinal Kakiyay", "Junior Safety Industri"]
+            ] }
+        ];
+        // Gabungkan roster terbaru Shift A, B, dan C, dengan penanda shift pada setiap karyawan.
+        const initialGroups = initialGroupsA.map(group => ({
+            name: group.name,
+            employees: group.employees.map(employee => [...employee, "A"])
+        }));
+        initialGroupsB.forEach(group => {
+            let target = initialGroups.find(existing => existing.name === group.name);
+            if (!target) {
+                target = { name: group.name, employees: [] };
+                initialGroups.push(target);
+            }
+            target.employees.push(...group.employees.map(employee => [...employee, "B"]));
+        });
+        initialGroupsC.forEach(group => {
+            let target = initialGroups.find(existing => existing.name === group.name);
+            if (!target) {
+                target = { name: group.name, employees: [] };
+                initialGroups.push(target);
+            }
+            target.employees.push(...group.employees.map(employee => [...employee, "C"]));
+        });
+        const initialShiftById = new Map(
+            initialGroups.flatMap(group => group.employees.map(employee => [String(employee[0]), employee[3]]))
+        );
+
+        function loadJSON(storageKey, fallback) {
+            try { return JSON.parse(localStorage.getItem(storageKey)) || fallback; }
+            catch (_) { return fallback; }
+        }
+        let storedGroups = loadJSON("absensi-roster-v1", null);
+        let attendance = loadJSON("absensi-data-v1", {});
+
+        // Gabungkan roster lama dengan roster awal agar karyawan Shift B (dan C) yang belum
+        // pernah tersimpan di localStorage tetap tampil setelah berpindah shift.
+        function mergeRoster(stored) {
+            const storedEmployees = new Map();
+            if (Array.isArray(stored)) {
+                stored.forEach(group => {
+                    if (!group || !Array.isArray(group.employees)) return;
+                    group.employees.forEach(employee => {
+                        if (employee) storedEmployees.set(String(employee[0]), employee);
+                    });
+                });
+            }
+
+            const merged = initialGroups.map(group => ({
+                name: group.name,
+                employees: group.employees.map(initialEmployee => {
+                    const id = String(initialEmployee[0]);
+                    const saved = storedEmployees.get(id);
+                    if (!saved) return [...initialEmployee];
+
+                    const savedShift = String(saved[3] || "").trim().toUpperCase();
+                    const shift = ["A", "B", "C"].includes(savedShift)
+                        ? savedShift
+                        : (initialShiftById.get(id) || "A");
+                    return [saved[0] ?? initialEmployee[0], saved[1] ?? initialEmployee[1], saved[2] ?? initialEmployee[2], shift];
+                })
+            }));
+
+            if (Array.isArray(stored)) {
+                stored.forEach(group => {
+                    if (!group || !Array.isArray(group.employees)) return;
+                    group.employees.forEach(employee => {
+                        if (!employee || initialShiftById.has(String(employee[0]))) return;
+                        let target = merged.find(item => item.name.toLowerCase() === String(group.name || "").toLowerCase());
+                        if (!target) {
+                            target = { name: group.name || "Karyawan Baru", employees: [] };
+                            merged.push(target);
+                        }
+                        const shift = ["A", "B", "C"].includes(String(employee[3] || "").trim().toUpperCase())
+                            ? String(employee[3]).trim().toUpperCase()
+                            : "A";
+                        target.employees.push([employee[0], employee[1], employee[2] || "—", shift]);
+                    });
+                });
+            }
+            return merged;
+        }
+
+        let groups = Array.isArray(storedGroups) ? mergeRoster(storedGroups) : initialGroups;
+        if (!attendance || typeof attendance !== "object" || Array.isArray(attendance)) attendance = {};
+        const $ = id => document.getElementById(id);
+
+        // Empat kolom karyawan: [ID, NAMA, JABATAN, SHIFT].
+        // Karyawan lama yang belum memiliki kolom shift otomatis dianggap Shift A.
+        function currentShiftLetter() {
+            const match = String($("shift").value || "").match(/SHIFT\s*1?\s*([ABC])/i);
+            return match ? match[1].toUpperCase() : "A";
+        }
+        function employeeShift(employee) {
+            const shift = String(employee[3] || "A").trim().toUpperCase();
+            return ["A", "B", "C"].includes(shift) ? shift : "A";
+        }
+        function visibleGroups() {
+            const selectedShift = currentShiftLetter();
+            return groups
+                .map((group, gi) => ({
+                    gi,
+                    name: group.name,
+                    employees: group.employees.filter(employee => employeeShift(employee) === selectedShift)
+                }))
+                .filter(group => group.employees.length > 0);
+        }
+        const remarks = [["HADIR", "Hadir"], ["TERLAMBAT", "Terlambat"], ["IZIN", "Izin"], ["SAKIT", "Sakit"], ["CUTI", "Cuti"], ["CUTI_TAHUNAN", "Cuti Tahunan"], ["MANGKIR", "Mangkir"], ["SETENGAH_HARI", "Masuk Setengah Hari"]];
+        const save = () => { localStorage.setItem("absensi-roster-v1", JSON.stringify(groups)); localStorage.setItem("absensi-data-v1", JSON.stringify(attendance)); };
+        function dateList() {
+            const value = $("startDate").value;
+            let start = value ? new Date(value + "T12:00:00") : new Date();
+            if (Number.isNaN(start.getTime())) start = new Date();
+            const n = Math.max(1, +$("days").value || 1);
+            return Array.from({ length: n }, (_, i) => {
+                const d = new Date(start);
+                d.setDate(start.getDate() + i);
+                return d;
+            });
+        }
+        function dateKey(d) {
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, "0");
+            const day = String(d.getDate()).padStart(2, "0");
+            return `${y}-${m}-${day}`;
+        }
+        function key(emp, d) { return [emp, dateKey(d), "SHIFT"].join("|"); }
+        function remarkKey(emp, d) { return [emp, dateKey(d), "KETERANGAN"].join("|"); }
+        function defaultShift(dateIndex) {
+            const attendanceType = $("attendanceType")?.value || "SHIFT";
+            if (attendanceType === "NONSHIFT_SIANG") return "PAGI";
+            if (attendanceType === "NONSHIFT_MALAM") return "MALAM";
+            if (+$("days").value <= 1) return "";
+            return ["PAGI", "MALAM", "OFF"][dateIndex % 3];
+        }
+        function updateRemarkStats(dates) {
+            const counts = { HADIR: 0, TERLAMBAT: 0, IZIN: 0, SAKIT: 0, CUTI: 0, CUTI_TAHUNAN: 0, MANGKIR: 0, SETENGAH_HARI: 0 };
+            visibleGroups().forEach(g => g.employees.forEach(e => {
+                const gi = g.gi;
+                const ei = groups[gi].employees.indexOf(e);
+                const empid = `${gi}-${ei}`;
+                dates.forEach((d, dateIndex) => {
+                    if (defaultShift(dateIndex) === "OFF") return;
+                    const remark = attendance[remarkKey(empid, d)];
+                    if (remark && counts.hasOwnProperty(remark)) counts[remark]++;
+                });
+            }));
+            const nonShiftLabel = $("nonShiftPeriod").value === "MALAM" ? "NONSHIFT MALAM" : "NONSHIFT SIANG";
+            const nonShiftGroups = nonShiftLabel === "NONSHIFT MALAM" ? initialGroupsNonShiftMalam : initialGroupsNonShiftSiang;
+            nonShiftGroups.forEach(group => group.employees.forEach(employee => {
+                const employeeKey = `NONSHIFT_${nonShiftLabel}_${employee[0]}`;
+                dates.forEach(date => {
+                    const remark = attendance[`${employeeKey}|${dateKey(date)}|KETERANGAN`];
+                    if (remark && counts.hasOwnProperty(remark)) counts[remark]++;
+                });
+            }));
+            $("hadirCount").textContent = counts.HADIR;
+            $("terlambatCount").textContent = counts.TERLAMBAT;
+            $("izinCount").textContent = counts.IZIN;
+            $("sakitCount").textContent = counts.SAKIT;
+            $("cutiCount").textContent = counts.CUTI;
+            $("cutiTahunanCount").textContent = counts.CUTI_TAHUNAN;
+            $("mangkirCount").textContent = counts.MANGKIR;
+            $("setengahHariCount").textContent = counts.SETENGAH_HARI;
+        }
+        function renderNonShiftAttendance(dates) {
+            const isNight = $("nonShiftPeriod").value === "MALAM";
+            const period = isNight
+                ? { label: "NONSHIFT MALAM", groups: initialGroupsNonShiftMalam }
+                : { label: "NONSHIFT SIANG", groups: initialGroupsNonShiftSiang };
+            $("nonShiftTitle").textContent = `ABSENSI KARYAWAN ${period.label}`;
+            $("nonShiftThead").innerHTML = '<tr class="bg-slate-100"><th class="border border-slate-300 px-2 py-2" rowspan="2">NO</th><th class="border border-slate-300 px-2 py-2" rowspan="2">ID</th><th class="border border-slate-300 px-2 py-2" rowspan="2">NAMA</th><th class="border border-slate-300 px-2 py-2" rowspan="2">JABATAN</th>'
+                + dates.map(d => `<th class="border border-slate-300 bg-amber-50 px-2 py-2">${d.getDate()} ${d.toLocaleDateString("id-ID", { month: "short" }).toUpperCase()}</th>`).join("")
+                + '</tr><tr>' + dates.map(() => '<th class="border border-slate-300 bg-slate-50 px-1 py-1 text-[10px] font-bold text-slate-500">KETERANGAN</th>').join("") + '</tr>';
+
+            let body = "", number = 0;
+            period.groups.forEach(group => {
+                body += `<tr class="bg-sky-50"><td class="border border-slate-300 px-3 py-2 text-left font-black text-sky-950" colspan="${4 + dates.length}">${esc(period.label)} · ${esc(group.name)}</td></tr>`;
+                group.employees.forEach(employee => {
+                    const employeeKey = `NONSHIFT_${period.label}_${employee[0]}`;
+                    body += `<tr class="hover:bg-slate-50"><td class="border border-slate-300 px-2 py-1.5 text-slate-500">${++number}</td><td class="border border-slate-300 px-2 py-1">${esc(employee[0])}</td><td class="border border-slate-300 px-2 py-1 text-left font-bold">${esc(employee[1])}</td><td class="border border-slate-300 px-2 py-1 text-left">${esc(employee[2])}</td>`;
+                    dates.forEach(date => {
+                        const entryKey = `${employeeKey}|${dateKey(date)}|KETERANGAN`;
+                        const remark = attendance[entryKey] || "";
+                        body += `<td class="border border-slate-300 px-1 py-1"><select class="remark-select w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-[11px] font-bold text-slate-700" data-nonshift-att="${esc(entryKey)}" aria-label="Keterangan ${esc(employee[1])} ${date.toLocaleDateString("id-ID")}"><option value="">Pilih</option>${remarks.map(([value, label]) => `<option value="${value}" ${remark === value ? "selected" : ""}>${label}</option>`).join("")}</select></td>`;
+                    });
+                    body += "</tr>";
+                });
+            });
+            $("nonShiftTbody").innerHTML = body;
+            $("nonShiftTbody").querySelectorAll("[data-nonshift-att]").forEach(el => el.addEventListener("change", () => {
+                if (el.value) attendance[el.dataset.nonshiftAtt] = el.value;
+                else delete attendance[el.dataset.nonshiftAtt];
+                save();
+                updateRemarkStats(dateList());
+            }));
+        }
+        function render() {
+            const attendanceType = $("attendanceType")?.value || "SHIFT";
+            const typeLabel = attendanceType === "NONSHIFT_SIANG" ? " · NONSHIFT SIANG" : attendanceType === "NONSHIFT_MALAM" ? " · NONSHIFT MALAM" : "";
+            $("tableTitle").textContent = $("shift").value + typeLabel;
+            $("shiftHeader").textContent = $("shift").value + typeLabel;
+            $("todayLabel").textContent = new Date().toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+
+            const dates = dateList();
+            renderNonShiftAttendance(dates);
+            const head = '<tr class="bg-slate-100"><th class="border border-slate-300 px-2 py-2 text-slate-700" rowspan="2">NO</th><th class="border border-slate-300 px-2 py-2 text-slate-700" rowspan="2">ID</th><th class="border border-slate-300 px-2 py-2 text-slate-700" rowspan="2">NAMA</th><th class="border border-slate-300 px-2 py-2 text-slate-700" rowspan="2">JABATAN</th><th class="border border-slate-300 px-2 py-2 text-slate-700" rowspan="2">SHIFT</th>'
+                + dates.map((d, dateIndex) => {
+                    const shift = defaultShift(dateIndex);
+                    const shiftBadge = shift ? `<div class="mt-1 rounded-full ${shift === "PAGI" ? "bg-emerald-100 text-emerald-700" : shift === "MALAM" ? "bg-rose-100 text-rose-700" : "bg-slate-200 text-slate-600"} px-2 py-0.5 text-[10px] font-black">${shift}</div>` : "";
+                    return `<th class="border border-slate-300 bg-amber-50 px-2 py-2 text-slate-700"><div class="font-black">${d.getDate()} ${d.toLocaleDateString("id-ID", { month: "short" }).toUpperCase()}</div>${shiftBadge}</th>`;
+                }).join("")
+                + '</tr><tr>'
+                + dates.map(() => '<th class="border border-slate-300 bg-slate-50 px-1 py-1 text-[10px] font-bold text-slate-500">KETERANGAN</th>').join("")
+                + '</tr>';
+
+            $("thead").innerHTML = head;
+            let body = "", num = 0, total = 0, present = 0, leave = 0, unfilled = 0;
+
+            visibleGroups().forEach(g => {
+                const gi = g.gi;
+                body += `<tr class="bg-sky-50"><td class="border border-slate-300 px-3 py-2 text-left font-black text-sky-950" colspan="${5 + dates.length}">${esc(g.name)}</td></tr>`;
+                g.employees.forEach(e => {
+                    const ei = groups[gi].employees.indexOf(e);
+                    num++;
+                    total++;
+                    const empid = `${gi}-${ei}`;
+                    body += `<tr class="hover:bg-slate-50"><td class="border border-slate-300 px-2 py-1.5 text-slate-500">${num}</td><td class="border border-slate-300 px-1 py-1"><input class="w-full min-w-[78px] rounded-md border border-transparent px-2 py-1.5 text-center font-semibold outline-none focus:border-sky-400 focus:bg-white" aria-label="ID" type="text" value="${esc(e[0])}" data-edit="${empid}" data-col="0"></td><td class="border border-slate-300 px-1 py-1"><input class="w-full min-w-[180px] rounded-md border border-transparent px-2 py-1.5 text-left font-bold text-slate-800 outline-none focus:border-sky-400 focus:bg-white" aria-label="Nama" type="text" value="${esc(e[1])}" data-edit="${empid}" data-col="1"></td><td class="border border-slate-300 px-1 py-1"><input class="w-full min-w-[110px] rounded-md border border-transparent px-2 py-1.5 text-left outline-none focus:border-sky-400 focus:bg-white" aria-label="Jabatan" type="text" value="${esc(e[2])}" data-edit="${empid}" data-col="2"></td><td class="border border-slate-300 px-1 py-1"><select class="w-full min-w-[72px] rounded-md border border-slate-300 bg-white px-2 py-1.5 font-bold outline-none focus:border-sky-400" aria-label="Shift ${esc(e[1])}" data-shift="${empid}"><option value="A" ${employeeShift(e) === "A" ? "selected" : ""}>A</option><option value="B" ${employeeShift(e) === "B" ? "selected" : ""}>B</option><option value="C" ${employeeShift(e) === "C" ? "selected" : ""}>C</option></select></td>`;
+
+                    dates.forEach((d, dateIndex) => {
+                        const shift = defaultShift(dateIndex);
+                        const k = remarkKey(empid, d);
+                        const remark = attendance[k] || "";
+                        if (shift === "PAGI") present++;
+                        else if (shift === "MALAM") leave++;
+                        else unfilled++;
+                        const dateLabel = `${esc(e[1])} ${d.toLocaleDateString("id-ID")}`;
+                        body += shift === "OFF"
+                            ? `<td class="border border-slate-300 bg-slate-100 px-2 py-2 font-bold text-slate-400">—</td>`
+                            : `<td class="border border-slate-300 px-1 py-1"><select class="remark-select w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-[11px] font-bold text-slate-700 outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-100" data-att="${esc(k)}" aria-label="Keterangan ${dateLabel}"><option value="">Pilih</option>${remarks.map(([val, label]) => `<option value="${val}" ${remark === val ? "selected" : ""}>${label}</option>`).join("")}</select></td>`;
+                    });
+
+                    body += "</tr>";
+                });
+            });
+
+            $("tbody").innerHTML = body;
+            $("total").textContent = total;
+            $("present").textContent = present;
+            $("leave").textContent = leave;
+            $("unfilled").textContent = unfilled;
+            updateRemarkStats(dates);
+
+            $("tbody").querySelectorAll("[data-att]").forEach(el => el.addEventListener("change", () => {
+                if (el.value) attendance[el.dataset.att] = el.value;
+                else delete attendance[el.dataset.att];
+                save();
+                updateRemarkStats(dateList());
+            }));
+            $("tbody").querySelectorAll("[data-edit]").forEach(el => el.addEventListener("change", () => {
+                const [g, e] = el.dataset.edit.split("-");
+                groups[+g].employees[+e][+el.dataset.col] = el.value;
+                save();
+            }));
+            $("tbody").querySelectorAll("[data-shift]").forEach(el => el.addEventListener("change", () => {
+                const [g, e] = el.dataset.shift.split("-");
+                groups[+g].employees[+e][3] = el.value;
+                save();
+                render();
+            }));
+        }
+        function updateStats() {
+            const dates = dateList();
+            const vals = [];
+            visibleGroups().forEach(g => g.employees.forEach(() => {
+                dates.forEach((d, dateIndex) => vals.push(defaultShift(dateIndex)));
+            }));
+            $("present").textContent = vals.filter(x => x === "PAGI").length;
+            $("leave").textContent = vals.filter(x => x === "MALAM").length;
+            $("total").textContent = visibleGroups().reduce((a, g) => a + g.employees.length, 0);
+            $("unfilled").textContent = vals.filter(x => x === "OFF").length;
+        }
+        function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+        $("refresh").onclick = render;
+        $("startDate").onchange = render; $("days").onchange = render; $("shift").onchange = render; $("attendanceType").onchange = render; $("nonShiftPeriod").onchange = render;
+        $("addEmployee").onclick = () => { 
+            let name = prompt("Nama karyawan:"); 
+            if (!name) return; 
+            let id = prompt("ID karyawan:") || ""; 
+            let job = prompt("Jabatan:") || "—";
+            const selectedShift = currentShiftLetter();
+            let shift = (prompt("Shift karyawan (A, B, atau C):", selectedShift) || selectedShift).trim().toUpperCase();
+            if (!["A", "B", "C"].includes(shift)) shift = selectedShift;
+            let group = prompt("Nama kelompok (contoh: HD):") || "Karyawan Baru"; 
+            let g = groups.find(x => x.name.toLowerCase() === group.toLowerCase()); 
+            if (!g) { 
+                g = { name: group, employees: [] }; 
+                groups.push(g); 
+            }
+            g.employees.push([id, name, job, shift]);
+            save();
+            render();
+        };
+        $("editEmployee").onclick = () => {
+            const id = prompt("Masukkan ID karyawan yang akan diedit:");
+            if (id === null || !id.trim()) return;
+
+            const matches = [];
+            groups.forEach((g, gi) => g.employees.forEach((e, ei) => {
+                if (String(e[0]).trim() === id.trim()) matches.push({ gi, ei, employee: e, group: g });
+            }));
+            if (!matches.length) { alert("ID karyawan tidak ditemukan."); return; }
+            if (matches.length > 1) { alert("ID digunakan oleh lebih dari satu karyawan. Pastikan ID unik sebelum mengedit."); return; }
+
+            const target = matches[0];
+            const newName = prompt("Nama karyawan:", target.employee[1]);
+            if (newName === null) return;
+            const newId = prompt("ID karyawan:", target.employee[0]);
+            if (newId === null) return;
+            const newJob = prompt("Jabatan:", target.employee[2]);
+            if (newJob === null) return;
+            let newShift = (prompt("Shift karyawan (A, B, atau C):", employeeShift(target.employee)) || "A").toUpperCase().trim();
+            if (!["A", "B", "C"].includes(newShift)) newShift = "A";
+            const newGroupName = prompt("Nama kelompok:", target.group.name);
+            if (newGroupName === null) return;
+
+            if (!newName.trim()) { alert("Nama karyawan tidak boleh kosong."); return; }
+            if (!newId.trim()) { alert("ID karyawan tidak boleh kosong."); return; }
+
+            target.employee[0] = newId.trim();
+            target.employee[1] = newName.trim();
+            target.employee[2] = newJob.trim() || "—";
+            target.employee[3] = newShift;
+
+            const oldGroupName = target.group.name;
+            const newGroupNameTrimmed = newGroupName.trim() || oldGroupName;
+            if (newGroupNameTrimmed !== oldGroupName) {
+                let targetGroup = groups.find(g => g.name.toLower?.() === newGroupNameTrimmed.toLower?.());
+                if (!targetGroup) {
+                    targetGroup = { name: newGroupNameTrimmed, employees: [] };
+                    groups.push(targetGroup);
+                }
+                targetGroup.employees.push(target.employee);
+                target.group.employees.splice(target.ei, 1);
+                if (target.group.employees.length === 0) {
+                    groups.splice(target.gi, 1);
+                }
+            }
+
+            save();
+            render();
+        };
+        $("deleteEmployee").onclick = () => {
+            const id = prompt("Masukkan ID karyawan yang akan dihapus:");
+            if (id === null || !id.trim()) return;
+            const matches = [];
+            groups.forEach((g, gi) => g.employees.forEach((e, ei) => {
+                if (String(e[0]).trim() === id.trim()) matches.push({ gi, ei });
+            }));
+            if (!matches.length) { alert("ID karyawan tidak ditemukan."); return; }
+            if (matches.length > 1) { alert("ID digunakan oleh lebih dari satu karyawan. Pastikan ID unik sebelum menghapus."); return; }
+            const { gi: targetGroup, ei: targetEmployee } = matches[0];
+            if (!confirm(`Hapus karyawan dengan ID ${id.trim()} beserta catatan absensinya?`)) return;
+
+            const oldAttendance = attendance;
+            const nextGroups = [];
+            const indexMap = {};
+            let nextGroupIndex = 0;
+            groups.forEach((g, gi) => {
+                const removedFromGroup = gi === targetGroup;
+                const remaining = g.employees.length - (removedFromGroup ? 1 : 0);
+                if (remaining > 0) {
+                    g.employees.forEach((employee, ei) => {
+                        if (removedFromGroup && ei === targetEmployee) return;
+                        const nextEmployeeIndex = ei - (removedFromGroup && ei > targetEmployee ? 1 : 0);
+                        indexMap[`${gi}-${ei}`] = `${nextGroupIndex}-${nextEmployeeIndex}`;
+                    });
+                    nextGroups.push({ ...g, employees: g.employees.filter((_, ei) => !(removedFromGroup && ei === targetEmployee)) });
+                    nextGroupIndex++;
+                }
+            });
+            groups = nextGroups;
+            attendance = {};
+            Object.entries(oldAttendance).forEach(([entryKey, value]) => {
+                const separator = entryKey.indexOf("|");
+                if (separator < 0) return;
+                const newEmployeeId = indexMap[entryKey.slice(0, separator)];
+                if (newEmployeeId) attendance[`${newEmployeeId}${entryKey.slice(separator)}`] = value;
+            });
+            save();
+            render();
+        };
+        $("reset").onclick = () => { if (confirm("Hapus seluruh catatan absensi yang tersimpan?")) { attendance = {}; save(); render(); } };
+        $("exportPdf").onclick = () => {
+            if (!window.jspdf?.jsPDF) {
+                alert("Fitur export PDF tidak tersedia. Periksa koneksi internet lalu coba lagi.");
+                return;
+            }
+            const dates = dateList();
+            const doc = new window.jspdf.jsPDF({ orientation: "landscape" });
+            const shiftName = $("shift").value || "Karyawan";
+            const filename = `Absensi-${shiftName}-${dateKey(dates[0])}`;
+            doc.setFontSize(14);
+            doc.text(`ABSENSI KARYAWAN - ${shiftName}`, 14, 15);
+            const head = [["NO", "ID", "NAMA", "JABATAN", ...dates.map(d => d.toLocaleDateString("id-ID") + " - KETERANGAN")]];
+            const body = [];
+            let i = 0;
+            visibleGroups().forEach(g => {
+                const gi = g.gi;
+                body.push([{ content: g.name, colSpan: 4 + dates.length, styles: { fontStyle: "bold", fillColor: [224, 242, 254] } }]);
+                g.employees.forEach(e => {
+                    const ei = groups[gi].employees.indexOf(e);
+                    const empid = `${gi}-${ei}`;
+                    body.push([++i, e[0], e[1], e[2], ...dates.map((d, dateIndex) => {
+                        const shift = defaultShift(dateIndex);
+                        return shift === "OFF" ? "OFF" : (attendance[remarkKey(empid, d)] || "");
+                    })]);
+                });
+            });
+            doc.autoTable({ head, body, startY: 21, styles: { fontSize: 7, cellPadding: 1.5 }, headStyles: { fillColor: [15, 23, 42] } });
+            doc.save(`${filename}.pdf`);
+        };
+        $("exportPng").onclick = async () => {
+            if (typeof window.html2canvas !== "function") {
+                alert("Fitur export PNG tidak tersedia. Periksa koneksi internet lalu coba lagi.");
+                return;
+            }
+            try {
+                const table = $("attendanceTable");
+                const exportArea = table.closest("section");
+                const exportWidth = Math.max(exportArea.scrollWidth, table.scrollWidth);
+                const canvas = await window.html2canvas(exportArea, {
+                    backgroundColor: "#ffffff",
+                    scale: 4,
+                    useCORS: true,
+                    logging: false,
+                    scrollX: 0,
+                    scrollY: 0,
+                    width: exportWidth,
+                    height: exportArea.scrollHeight,
+                    windowWidth: Math.max(document.documentElement.clientWidth, exportWidth),
+                    windowHeight: Math.max(document.documentElement.clientHeight, exportArea.scrollHeight),
+                    onclone: clonedDocument => {
+                        const clonedTable = clonedDocument.getElementById("attendanceTable");
+                        if (!clonedTable) return;
+                        clonedTable.style.width = `${clonedTable.scrollWidth}px`;
+                        clonedTable.style.minWidth = "0";
+                        clonedTable.closest(".table-scroll").style.overflow = "visible";
+                        clonedTable.querySelectorAll("input, select").forEach(control => {
+                            const text = control.tagName === "SELECT"
+                                ? (control.options[control.selectedIndex]?.text || "")
+                                : (control.value || "");
+                            const replacement = clonedDocument.createElement("div");
+                            replacement.textContent = text;
+                            replacement.style.cssText = control.tagName === "SELECT"
+                                ? "min-height:24px;padding:6px 8px;font-size:11px;font-weight:700;text-align:center"
+                                : "min-height:20px;padding:5px 8px;font-size:12px;font-weight:" + (control.getAttribute("aria-label") === "Nama" ? "700;text-align:left" : "600;text-align:center");
+                            control.replaceWith(replacement);
+                        });
+                    }
+                });
+                const link = document.createElement("a");
+                const dates = dateList();
+                link.download = `Absensi-${($('shift').value || "Karyawan")}-${dateKey(dates[0])}.png`;
+                link.href = canvas.toDataURL("image/png", 1);
+                link.click();
+            } catch (error) {
+                alert("Gagal membuat gambar PNG. Silakan coba lagi.");
+            }
+        };
+        $("export").onclick = () => {
+            const dates = dateList();
+            const rows = [["NO", "ID", "NAMA", "JABATAN", ...dates.map(d => d.toLocaleDateString("id-ID") + " - KETERANGAN")]];
+            let i = 0;
+            visibleGroups().forEach(g => {
+                const gi = g.gi;
+                g.employees.forEach(e => {
+                    const ei = groups[gi].employees.indexOf(e);
+                    i++;
+                    const empid = `${gi}-${ei}`;
+                    rows.push([i, e[0], e[1], e[2], ...dates.map((d, dateIndex) => {
+                    const shift = defaultShift(dateIndex);
+                    return shift === "OFF" ? "OFF" : (attendance[remarkKey(empid, d)] || "");
+                    })]);
+                });
+            });
+            const csv = rows.map(r => r.map(v => '"' + String(v ?? "").replace(/"/g, '""') + '"').join(",")).join("\r\n");
+            const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" });
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = `Absensi-${currentShiftLetter()}-${dateKey(dates[0])}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(a.href), 0);
+        };
+        render();
+    </script>
+</body>
+
+</html>
