@@ -160,7 +160,158 @@
                 margin: 8mm;
             }
         }
+
+        @media (pointer: fine) {
+            body,
+            body * {
+                cursor: none !important;
+            }
+
+            #customCursor,
+            #customCursorRing {
+                position: fixed;
+                left: 0;
+                top: 0;
+                pointer-events: none;
+                z-index: 2147483647;
+                opacity: 0;
+                transform: translate(-50%, -50%);
+                will-change: left, top, transform;
+            }
+
+            #customCursor {
+                width: 28px;
+                height: 28px;
+                color: #fbbf24;
+                font-size: 26px;
+                line-height: 28px;
+                text-align: center;
+                text-shadow: 0 0 8px #fde68a, 0 0 14px rgba(251, 191, 36, .95);
+                transition: transform .12s ease;
+            }
+
+            #customCursorRing {
+                width: 34px;
+                height: 34px;
+                border: 2px solid rgba(251, 191, 36, .72);
+                border-radius: 50%;
+                box-shadow: 0 0 16px rgba(251, 191, 36, .28), inset 0 0 10px rgba(253, 230, 138, .18);
+                transition: width .18s ease, height .18s ease, border-color .18s ease, background .18s ease;
+            }
+
+            #customCursorRing.is-hovering {
+                width: 48px;
+                height: 48px;
+                border-color: rgba(253, 224, 71, .95);
+                background: rgba(253, 224, 71, .10);
+            }
+
+            #customCursor.is-clicking {
+                transform: translate(-50%, -50%) scale(.72) rotate(20deg);
+            }
+
+            .cursor-trail {
+                position: fixed;
+                width: 20px;
+                height: 20px;
+                line-height: 20px;
+                pointer-events: none;
+                z-index: 2147483646;
+                color: #fde68a;
+                font-size: 14px;
+                text-align: center;
+                text-shadow: 0 0 7px #fbbf24, 0 0 12px rgba(251, 191, 36, .8);
+                animation: cursor-fade .65s ease-out forwards;
+            }
+
+            @keyframes cursor-fade {
+                0% {
+                    opacity: 1;
+                    transform: translate(-50%, -50%) scale(.6) rotate(0deg);
+                }
+                100% {
+                    opacity: 0;
+                    transform: translate(-50%, -50%) scale(1.5) rotate(90deg);
+                }
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .cursor-trail {
+                display: none;
+            }
+        }
     </style>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            if (!window.matchMedia("(pointer: fine)").matches) return;
+
+            const cursor = document.createElement("div");
+            const ring = document.createElement("div");
+            cursor.id = "customCursor";
+            cursor.textContent = "★";
+            ring.id = "customCursorRing";
+            document.body.append(cursor, ring);
+
+            let mouseX = 0;
+            let mouseY = 0;
+            let ringX = 0;
+            let ringY = 0;
+            let lastTrailTime = 0;
+
+            window.addEventListener("mousemove", event => {
+                mouseX = event.clientX;
+                mouseY = event.clientY;
+                cursor.style.left = mouseX + "px";
+                cursor.style.top = mouseY + "px";
+                cursor.style.opacity = "1";
+                ring.style.opacity = "1";
+
+                const now = Date.now();
+                if (now - lastTrailTime > 35 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+                    lastTrailTime = now;
+                    const trail = document.createElement("span");
+                    trail.className = "cursor-trail";
+                    trail.textContent = ["★", "✦", "✧"][Math.floor(Math.random() * 3)];
+                    trail.style.left = mouseX + "px";
+                    trail.style.top = mouseY + "px";
+                    trail.style.fontSize = (10 + Math.random() * 8) + "px";
+                    document.body.appendChild(trail);
+                    setTimeout(() => trail.remove(), 600);
+                }
+            });
+
+            window.addEventListener("mouseout", event => {
+                if (!event.relatedTarget) {
+                    cursor.style.opacity = "0";
+                    ring.style.opacity = "0";
+                }
+            });
+
+            window.addEventListener("mousedown", () => cursor.classList.add("is-clicking"));
+            window.addEventListener("mouseup", () => cursor.classList.remove("is-clicking"));
+
+            document.addEventListener("mouseover", event => {
+                if (event.target.closest("button, a, input, select, [role='button'], [onclick]")) {
+                    ring.classList.add("is-hovering");
+                }
+            });
+            document.addEventListener("mouseout", event => {
+                if (event.target.closest("button, a, input, select, [role='button'], [onclick]")) {
+                    ring.classList.remove("is-hovering");
+                }
+            });
+
+            function animateRing() {
+                ringX += (mouseX - ringX) * .18;
+                ringY += (mouseY - ringY) * .18;
+                ring.style.left = ringX + "px";
+                ring.style.top = ringY + "px";
+                requestAnimationFrame(animateRing);
+            }
+            animateRing();
+        });
+    </script>
 </head>
 
 <body class="min-h-screen bg-slate-100 font-sans text-slate-800">
@@ -418,7 +569,7 @@
                                 class="absolute left-0 h-px w-1/4 rounded-full bg-gradient-to-l from-indigo-200/50 via-sky-300/70 to-transparent"></span>
                             <h1
                                 class="bg-gradient-to-r from-slate-800 via-sky-700 to-indigo-700 bg-clip-text text-center text-xl font-black uppercase tracking-[0.16em] text-transparent sm:text-2xl">
-                                KETERANGAN KEHADIRAN
+                                KETERANGAN KEHADIRAN KARYAWAN CRUSHER LIPE
                             </h1>
                             <span
                                 class="absolute right-0 h-px w-1/4 rounded-full bg-gradient-to-r from-sky-300/70 via-indigo-200/50 to-transparent"></span>
