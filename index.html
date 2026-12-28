@@ -569,7 +569,7 @@
                                 class="absolute left-0 h-px w-1/4 rounded-full bg-gradient-to-l from-indigo-200/50 via-sky-300/70 to-transparent"></span>
                             <h1
                                 class="bg-gradient-to-r from-slate-800 via-sky-700 to-indigo-700 bg-clip-text text-center text-xl font-black uppercase tracking-[0.16em] text-transparent sm:text-2xl">
-                                KETERANGAN KEHADIRAN KARYAWAN CRUSHER LIPE
+                                KETERANGAN KEHADIRAN KARYAWAN CRUSHER LIPE <br/> 员工考勤情况说明萨开碎石线
                             </h1>
                             <span
                                 class="absolute right-0 h-px w-1/4 rounded-full bg-gradient-to-r from-sky-300/70 via-indigo-200/50 to-transparent"></span>
@@ -1155,19 +1155,27 @@
         };
         function dateList() {
             const value = $("startDate").value;
-            let start = value ? new Date(value + "T12:00:00") : new Date();
-            if (Number.isNaN(start.getTime())) start = new Date();
+            let start = value
+                ? new Date(value + "T12:00:00Z")
+                : new Date(Date.UTC(
+                    new Date().getUTCFullYear(),
+                    new Date().getUTCMonth(),
+                    new Date().getUTCDate()
+                ));
+            if (Number.isNaN(start.getTime())) {
+                start = new Date(Date.UTC(
+                    new Date().getUTCFullYear(),
+                    new Date().getUTCMonth(),
+                    new Date().getUTCDate()
+                ));
+            }
             const n = Math.max(1, +$("days").value || 1);
-            return Array.from({ length: n }, (_, i) => {
-                const d = new Date(start);
-                d.setDate(start.getDate() + i);
-                return d;
-            });
+            return Array.from({ length: n }, (_, i) => new Date(start.getTime() + i * 86400000));
         }
         function dateKey(d) {
-            const y = d.getFullYear();
-            const m = String(d.getMonth() + 1).padStart(2, "0");
-            const day = String(d.getDate()).padStart(2, "0");
+            const y = d.getUTCFullYear();
+            const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+            const day = String(d.getUTCDate()).padStart(2, "0");
             return `${y}-${m}-${day}`;
         }
         function initializeCurrentStartDate() {
@@ -1187,23 +1195,36 @@
                     if (["1", "7", "8", "14", "30"].includes(String(savedView.days))) {
                         $("days").value = String(savedView.days);
                     }
-                    if (/^\d{4}-\d{2}-\d{2}$/.test(savedView.startDate || "") && !Number.isNaN(new Date(savedView.startDate + "T12:00:00").getTime())) {
-                        input.value = savedView.startDate;
-                    }
                 }
             } catch (_) { }
+
+            // Gunakan tanggal UTC internasional sebagai tanggal awal saat halaman dibuka.
+            const now = new Date();
+            input.value = dateKey(new Date(Date.UTC(
+                now.getUTCFullYear(),
+                now.getUTCMonth(),
+                now.getUTCDate()
+            )));
+
             const updateAtMidnight = () => {
-                const now = new Date();
-                const nextMidnight = new Date(now);
-                nextMidnight.setHours(24, 0, 0, 0);
+                const current = new Date();
+                const nextMidnight = new Date(Date.UTC(
+                    current.getUTCFullYear(),
+                    current.getUTCMonth(),
+                    current.getUTCDate() + 1
+                ));
                 setTimeout(() => {
-                    input.value = dateKey(new Date());
+                    const today = new Date();
+                    input.value = dateKey(new Date(Date.UTC(
+                        today.getUTCFullYear(),
+                        today.getUTCMonth(),
+                        today.getUTCDate()
+                    )));
                     render();
                     updateAtMidnight();
-                }, nextMidnight.getTime() - now.getTime());
+                }, nextMidnight.getTime() - current.getTime());
             };
 
-            if (!input.value) input.value = dateKey(new Date());
             updateAtMidnight();
         }
         function key(emp, d) { return [emp, dateKey(d), "SHIFT"].join("|"); }
