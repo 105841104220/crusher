@@ -1012,7 +1012,9 @@
                 const url = URL.createObjectURL(blob);
                 const link = document.createElement('a');
                 link.href = url;
-                link.download = 'Keterangan-Kehadiran-' + new Date().toISOString().slice(0, 10) + '.png';
+                const exportDate = new Date();
+                const localDate = exportDate.getFullYear() + '-' + String(exportDate.getMonth() + 1).padStart(2, '0') + '-' + String(exportDate.getDate()).padStart(2, '0');
+                link.download = 'CRUSHER LIPE-' + localDate + '.png';
                 document.body.appendChild(link);
                 link.click();
                 link.remove();
@@ -1178,6 +1180,13 @@
             const day = String(d.getUTCDate()).padStart(2, "0");
             return `${y}-${m}-${day}`;
         }
+        function localDateKey(date = new Date()) {
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, "0");
+            const d = String(date.getDate()).padStart(2, "0");
+            return `${y}-${m}-${d}`;
+        }
+
         function initializeCurrentStartDate() {
             const input = $("startDate");
             try {
@@ -1198,33 +1207,42 @@
                 }
             } catch (_) { }
 
-            // Gunakan tanggal UTC internasional sebagai tanggal awal saat halaman dibuka.
-            const now = new Date();
-            input.value = dateKey(new Date(Date.UTC(
-                now.getUTCFullYear(),
-                now.getUTCMonth(),
-                now.getUTCDate()
-            )));
+            // Tanggal awal selalu mengikuti tanggal perangkat secara otomatis.
+            let automaticDate = localDateKey();
+            input.value = automaticDate;
+
+            const syncAutomaticDate = () => {
+                const today = localDateKey();
+                if (input.value !== today) {
+                    automaticDate = today;
+                    input.value = today;
+                    render();
+                }
+            };
+
+            input.addEventListener("change", () => {
+                automaticDate = input.value;
+                render();
+            });
 
             const updateAtMidnight = () => {
                 const current = new Date();
-                const nextMidnight = new Date(Date.UTC(
-                    current.getUTCFullYear(),
-                    current.getUTCMonth(),
-                    current.getUTCDate() + 1
-                ));
+                const nextMidnight = new Date(
+                    current.getFullYear(),
+                    current.getMonth(),
+                    current.getDate() + 1,
+                    0, 0, 0, 0
+                );
                 setTimeout(() => {
-                    const today = new Date();
-                    input.value = dateKey(new Date(Date.UTC(
-                        today.getUTCFullYear(),
-                        today.getUTCMonth(),
-                        today.getUTCDate()
-                    )));
-                    render();
+                    syncAutomaticDate();
                     updateAtMidnight();
-                }, nextMidnight.getTime() - current.getTime());
+                }, Math.max(1000, nextMidnight.getTime() - current.getTime()));
             };
 
+            document.addEventListener("visibilitychange", () => {
+                if (!document.hidden) syncAutomaticDate();
+            });
+            window.addEventListener("focus", syncAutomaticDate);
             updateAtMidnight();
         }
         function key(emp, d) { return [emp, dateKey(d), "SHIFT"].join("|"); }
