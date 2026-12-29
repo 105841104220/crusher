@@ -1138,43 +1138,57 @@ $("exportPdf").onclick = () => {
         alert("Fitur export PDF tidak tersedia. Periksa koneksi internet lalu coba lagi.");
         return;
     }
+
     const dates = dateList();
-    const isNonShift = $("attendanceType").value.startsWith("NONSHIFT");
-    const periodLabel = $("nonShiftPeriod").value === "MALAM" ? "NONSHIFT MALAM" : "NONSHIFT SIANG";
-    const doc = new window.jspdf.jsPDF({ orientation: "landscape" });
-    const title = isNonShift ? periodLabel : ($("shift").value || "Karyawan");
-    const filename = `Absensi-${title.replace(/ /g, "-")}-${dateKey(dates[0])}`;
+    const doc = new window.jspdf.jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+    const title = "GABUNGAN SHIFT & NONSHIFT";
+    const filename = `Absensi-GABUNGAN-${dateKey(dates[0])}`;
+
     doc.setFontSize(14);
     doc.text(`ABSENSI KARYAWAN - ${title}`, 14, 15);
-    const head = [["NO", "ID", "NAMA", "JABATAN", ...dates.map(d => d.toLocaleDateString("id-ID") + " - KETERANGAN")]];
+
+    const head = [["NO", "ID", "NAMA", "JABATAN", "SHIFT", ...dates.map(d => d.toLocaleDateString("id-ID") + " - KETERANGAN")]];
     const body = [];
-    let i = 0;
-    if (isNonShift) {
-        const roster = periodLabel === "NONSHIFT MALAM" ? nonShiftGroupsMalam : nonShiftGroupsSiang;
+    let number = 0;
+
+    visibleGroups().forEach(group => {
+        body.push([{ content: `SHIFT ${currentShiftLetter()} · ${group.name}`, colSpan: 5 + dates.length, styles: { fontStyle: "bold", fillColor: [224, 242, 254] } }]);
+        group.employees.forEach(employee => {
+            const employeeIndex = groups[group.gi].employees.indexOf(employee);
+            const employeeId = `${group.gi}-${employeeIndex}`;
+            body.push([++number, employee[0], employee[1], employee[2], `SHIFT ${employeeShift(employee)}`, ...dates.map((date, dateIndex) => {
+                const shift = defaultShift(dateIndex);
+                return shift === "OFF" ? "OFF" : (attendance[remarkKey(employeeId, date)] || "");
+            })]);
+        });
+    });
+
+    const selectedPeriod = $("nonShiftPeriod").value === "MALAM"
+        ? { periodLabel: "NONSHIFT MALAM", roster: nonShiftGroupsMalam }
+        : { periodLabel: "NONSHIFT SIANG", roster: nonShiftGroupsSiang };
+    const nonShiftRosters = [selectedPeriod];
+    nonShiftRosters.forEach(({ periodLabel, roster }) => {
         roster.forEach(group => {
-            body.push([{ content: `${periodLabel} · ${group.name}`, colSpan: 4 + dates.length, styles: { fontStyle: "bold", fillColor: [224, 242, 254] } }]);
+            body.push([{ content: `${periodLabel} · ${group.name}`, colSpan: 5 + dates.length, styles: { fontStyle: "bold", fillColor: [224, 242, 254] } }]);
             group.employees.forEach(employee => {
                 const employeeKey = `NONSHIFT_${periodLabel}_${employee[0]}`;
-                body.push([++i, employee[0], employee[1], employee[2], ...dates.map(date =>
+                body.push([++number, employee[0], employee[1], employee[2], periodLabel, ...dates.map(date =>
                     attendance[`${employeeKey}|${dateKey(date)}|KETERANGAN`] || ""
                 )]);
             });
         });
-    } else {
-        visibleGroups().forEach(g => {
-            const gi = g.gi;
-            body.push([{ content: g.name, colSpan: 4 + dates.length, styles: { fontStyle: "bold", fillColor: [224, 242, 254] } }]);
-            g.employees.forEach(e => {
-                const ei = groups[gi].employees.indexOf(e);
-                const empid = `${gi}-${ei}`;
-                body.push([++i, e[0], e[1], e[2], ...dates.map((d, dateIndex) => {
-                    const shift = +$("days").value <= 1 ? "" : ["PAGI", "MALAM", "OFF"][dateIndex % 3];
-                    return shift === "OFF" ? "OFF" : (attendance[remarkKey(empid, d)] || "");
-                })]);
-            });
-        });
-    }
-    doc.autoTable({ head, body, startY: 21, styles: { fontSize: 7, cellPadding: 1.5 }, headStyles: { fillColor: [15, 23, 42] } });
+    });
+
+    doc.autoTable({
+        head,
+        body,
+        startY: 21,
+        styles: { fontSize: 7, cellPadding: 1.5, overflow: "linebreak", valign: "middle" },
+        headStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255] },
+        alternateRowStyles: { fillColor: [248, 250, 252] },
+        margin: { top: 18, right: 8, bottom: 12, left: 8 },
+        tableWidth: "auto"
+    });
     doc.save(`${filename}.pdf`);
 };
 $("exportPng").onclick = async () => {
