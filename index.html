@@ -317,6 +317,520 @@
     </script>
 </head>
 
+<!-- MODAL TAMBAH KARYAWAN -->
+<div id="modalTambahKaryawan"
+    class="fixed inset-0 z-[9999] hidden items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl">
+
+        <div class="mb-5 flex items-center justify-between">
+            <div>
+                <h3 class="text-xl font-black text-gray-800">
+                    Tambah Karyawan
+                </h3>
+                <p class="mt-1 text-sm text-gray-500">
+                    Masukkan informasi karyawan baru.
+                </p>
+            </div>
+
+            <button type="button" id="tutupModalTambah"
+                class="rounded-lg px-3 py-2 text-xl text-gray-400 transition hover:bg-gray-100 hover:text-gray-700">
+                &times;
+            </button>
+        </div>
+
+        <form id="formTambahKaryawan" class="space-y-4">
+
+            <div>
+                <label for="inputIdKaryawan" class="mb-1.5 block text-sm font-bold text-gray-700">
+                    ID Karyawan
+                </label>
+                <input type="text" id="inputIdKaryawan" required placeholder="Masukkan ID karyawan"
+                    class="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100">
+            </div>
+
+            <div>
+                <label for="inputNamaKaryawan" class="mb-1.5 block text-sm font-bold text-gray-700">
+                    Nama Karyawan
+                </label>
+                <input type="text" id="inputNamaKaryawan" required placeholder="Masukkan nama lengkap"
+                    class="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100">
+            </div>
+
+            <div>
+                <label for="inputJabatanKaryawan" class="mb-1.5 block text-sm font-bold text-gray-700">
+                    Jabatan
+                </label>
+                <input type="text" id="inputJabatanKaryawan" required placeholder="Masukkan jabatan"
+                    class="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100">
+            </div>
+
+            <div>
+                <label for="inputKelompokKaryawan" class="mb-1.5 block text-sm font-bold text-gray-700">
+                    Penempatan Kelompok
+                </label>
+
+                <select id="inputKelompokKaryawan" required
+                    class="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100">
+                    <option value="">Pilih kelompok kerja</option>
+                    <option value="A">Shift A</option>
+                    <option value="B">Shift B</option>
+                    <option value="C">Shift C</option>
+                    <option value="SIANG">Nonshift Siang</option>
+                    <option value="MALAM">Nonshift Malam</option>
+                </select>
+            </div>
+
+            <!-- Pesan berhasil atau gagal -->
+            <div id="pesanTambahKaryawan" class="hidden rounded-xl px-4 py-3 text-sm font-medium"></div>
+
+            <div class="flex justify-end gap-3 border-t border-gray-100 pt-5">
+
+                <button type="button" id="batalTambahKaryawan"
+                    class="rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-bold text-gray-600 transition hover:bg-gray-100">
+                    Batal
+                </button>
+
+                <button type="submit" id="simpanTambahKaryawan"
+                    class="rounded-xl bg-sky-600 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-50">
+                    Simpan Karyawan
+                </button>
+
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL EDIT KARYAWAN -->
+<div id="modalEditKaryawan"
+    class="fixed inset-0 z-[100] hidden items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl">
+
+        <!-- Header -->
+        <div class="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+            <div>
+                <h2 class="text-lg font-black text-slate-800">
+                    Edit Data Karyawan
+                </h2>
+                <p class="text-xs text-slate-500">
+                    Perbarui informasi karyawan
+                </p>
+            </div>
+
+            <button type="button" id="tutupModalEdit"
+                class="rounded-lg px-3 py-1 text-xl font-bold text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+                &times;
+            </button>
+        </div>
+
+        <!-- Form -->
+        <form id="formEditKaryawan" class="space-y-4 p-6">
+
+            <div>
+                <label class="mb-1 block text-sm font-bold text-slate-700">
+                    ID Karyawan
+                </label>
+
+                <div class="flex gap-2">
+                    <input type="text" id="inputCariIdEdit" placeholder="Masukkan ID karyawan"
+                        class="min-w-0 flex-1 rounded-xl border border-slate-300 px-4 py-2.5 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
+                        required>
+
+                    <button type="button" id="cariKaryawanEdit"
+                        class="rounded-xl bg-sky-600 px-4 py-2 text-sm font-bold text-white hover:bg-sky-700">
+                        Cari
+                    </button>
+                </div>
+            </div>
+
+            <div>
+                <label class="mb-1 block text-sm font-bold text-slate-700">
+                    Nama Karyawan
+                </label>
+
+                <input type="text" id="inputNamaEdit" placeholder="Nama karyawan"
+                    class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
+                    disabled required>
+            </div>
+
+            <div>
+                <label class="mb-1 block text-sm font-bold text-slate-700">
+                    Jabatan
+                </label>
+
+                <input type="text" id="inputJabatanEdit" placeholder="Jabatan karyawan"
+                    class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
+                    disabled required>
+            </div>
+
+            <div>
+                <label class="mb-1 block text-sm font-bold text-slate-700">
+                    Penempatan
+                </label>
+
+                <select id="inputKelompokEdit"
+                    class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
+                    disabled required>
+                    <option value="">Pilih Penempatan</option>
+                    <option value="A">SHIFT A</option>
+                    <option value="B">SHIFT B</option>
+                    <option value="C">SHIFT C</option>
+                    <option value="SIANG">NONSHIFT SIANG</option>
+                    <option value="MALAM">NONSHIFT MALAM</option>
+                </select>
+            </div>
+
+            <!-- Pesan -->
+            <div id="pesanEditKaryawan" class="hidden rounded-xl px-4 py-3 text-sm font-semibold"></div>
+
+            <!-- Tombol -->
+            <div class="flex justify-end gap-3 border-t border-slate-100 pt-4">
+
+                <button type="button" id="batalEditKaryawan"
+                    class="rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-50">
+                    Batal
+                </button>
+
+                <button type="submit" id="simpanEditKaryawan" disabled
+                    class="rounded-xl bg-sky-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-50">
+                    Simpan Perubahan
+                </button>
+
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL NONAKTIFKAN KARYAWAN -->
+<div id="modalHapusKaryawan"
+    class="fixed inset-0 z-[100] hidden items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl">
+
+        <!-- Header -->
+        <div class="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+            <div>
+                <h2 class="text-lg font-black text-slate-800">
+                    Nonaktifkan Karyawan
+                </h2>
+                <p class="text-xs text-slate-500">
+                    Cari karyawan yang akan dinonaktifkan
+                </p>
+            </div>
+
+            <button type="button" id="tutupModalHapus"
+                class="rounded-lg px-3 py-1 text-xl font-bold text-slate-400 hover:bg-slate-100">
+                &times;
+            </button>
+        </div>
+
+        <div class="space-y-4 p-6">
+
+            <!-- Cari ID -->
+            <div>
+                <label class="mb-1 block text-sm font-bold text-slate-700">
+                    ID Karyawan
+                </label>
+
+                <div class="flex gap-2">
+                    <input type="text" id="inputCariIdHapus" placeholder="Masukkan ID karyawan"
+                        class="min-w-0 flex-1 rounded-xl border border-slate-300 px-4 py-2.5 text-sm outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-100">
+
+                    <button type="button" id="cariKaryawanHapus"
+                        class="rounded-xl bg-slate-800 px-4 py-2.5 text-sm font-bold text-white hover:bg-slate-700">
+                        Cari
+                    </button>
+                </div>
+            </div>
+
+            <!-- Detail Karyawan -->
+            <div id="detailKaryawanHapus" class="hidden space-y-3 rounded-xl border border-rose-200 bg-rose-50 p-4">
+                <div class="flex items-center gap-2 text-sm font-bold text-rose-700">
+                    <span>!</span>
+                    Data karyawan yang akan dinonaktifkan
+                </div>
+
+                <div class="space-y-2 text-sm">
+                    <div class="flex justify-between gap-3">
+                        <span class="text-slate-500">ID</span>
+                        <span id="detailIdHapus" class="font-bold text-slate-800"></span>
+                    </div>
+
+                    <div class="flex justify-between gap-3">
+                        <span class="text-slate-500">Nama</span>
+                        <span id="detailNamaHapus" class="text-right font-bold text-slate-800"></span>
+                    </div>
+
+                    <div class="flex justify-between gap-3">
+                        <span class="text-slate-500">Jabatan</span>
+                        <span id="detailJabatanHapus" class="text-right font-bold text-slate-800"></span>
+                    </div>
+
+                    <div class="flex justify-between gap-3">
+                        <span class="text-slate-500">Penempatan</span>
+                        <span id="detailPenempatanHapus" class="text-right font-bold text-slate-800"></span>
+                    </div>
+                </div>
+
+                <div class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-800">
+                    Karyawan akan dikeluarkan dari daftar aktif.
+                    Riwayat absensi, jadwal, dan cuti tetap tersimpan.
+                </div>
+            </div>
+
+            <!-- Pesan -->
+            <div id="pesanHapusKaryawan" class="hidden rounded-xl px-4 py-3 text-sm font-semibold"></div>
+
+            <!-- Tombol -->
+            <div class="flex justify-end gap-3 border-t border-slate-100 pt-4">
+
+                <button type="button" id="batalHapusKaryawan"
+                    class="rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-50">
+                    Batal
+                </button>
+
+                <button type="button" id="konfirmasiHapusKaryawan" disabled
+                    class="rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50">
+                    Nonaktifkan
+                </button>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL ARSIP KARYAWAN -->
+<div
+    id="modalArsipKaryawan"
+    class="fixed inset-0 z-[100] hidden items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm"
+>
+    <div class="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+
+        <!-- Header -->
+        <div class="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+            <div>
+                <h2 class="text-lg font-black text-slate-800">
+                    Arsip Karyawan
+                </h2>
+                <p class="text-xs text-slate-500">
+                    Daftar karyawan nonaktif dan riwayat absensi
+                </p>
+            </div>
+
+            <button
+                type="button"
+                id="tutupModalArsip"
+                class="rounded-lg px-3 py-1 text-xl font-bold text-slate-400 hover:bg-slate-100"
+            >
+                &times;
+            </button>
+        </div>
+
+        <!-- Isi modal -->
+        <div class="grid min-h-0 gap-5 overflow-y-auto p-6 md:grid-cols-2">
+
+            <!-- Daftar arsip -->
+            <section class="min-w-0">
+                <div class="mb-3 flex items-center justify-between">
+                    <h3 class="font-black text-slate-800">
+                        Daftar Karyawan
+                    </h3>
+                    <span
+                        id="jumlahKaryawanArsip"
+                        class="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-700"
+                    >
+                        0 Karyawan
+                    </span>
+                </div>
+
+                <div
+                    id="daftarKaryawanArsip"
+                    class="max-h-80 space-y-2 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-3"
+                >
+                    <p class="py-5 text-center text-sm text-slate-400">
+                        Memuat data arsip...
+                    </p>
+                </div>
+            </section>
+
+            <!-- Detail dan riwayat -->
+            <section class="min-w-0">
+                <h3 class="mb-3 font-black text-slate-800">
+                    Detail Karyawan
+                </h3>
+
+                <div
+                    id="detailArsipKaryawan"
+                    class="hidden space-y-3 rounded-xl border border-slate-200 p-4"
+                >
+                    <div class="space-y-2 text-sm">
+                        <div class="flex justify-between gap-3">
+                            <span class="text-slate-500">ID</span>
+                            <strong id="arsipDetailId" class="text-right text-slate-800"></strong>
+                        </div>
+
+                        <div class="flex justify-between gap-3">
+                            <span class="text-slate-500">Nama</span>
+                            <strong id="arsipDetailNama" class="text-right text-slate-800"></strong>
+                        </div>
+
+                        <div class="flex justify-between gap-3">
+                            <span class="text-slate-500">Jabatan</span>
+                            <strong id="arsipDetailJabatan" class="text-right text-slate-800"></strong>
+                        </div>
+
+                        <div class="flex justify-between gap-3">
+                            <span class="text-slate-500">Kelompok</span>
+                            <strong id="arsipDetailKelompok" class="text-right text-slate-800"></strong>
+                        </div>
+                    </div>
+
+                    <div class="border-t border-slate-200 pt-3">
+                        <div class="mb-2 flex items-center justify-between">
+                            <h4 class="text-sm font-bold text-slate-700">
+                                Riwayat Absensi
+                            </h4>
+                            <span
+                                id="totalRiwayatArsip"
+                                class="text-xs font-bold text-slate-500"
+                            >
+                                0 data
+                            </span>
+                        </div>
+
+                        <div
+                            id="daftarRiwayatArsip"
+                            class="max-h-48 space-y-2 overflow-y-auto rounded-lg bg-slate-50 p-3"
+                        >
+                            <p class="text-center text-xs text-slate-400">
+                                Pilih karyawan untuk melihat riwayat.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div
+                    id="pesanDetailArsip"
+                    class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-sm text-slate-500"
+                >
+                    Pilih karyawan dari daftar arsip untuk melihat detail dan riwayat absensinya.
+                </div>
+            </section>
+        </div>
+
+        <!-- Pesan dan tombol -->
+        <div class="border-t border-slate-200 px-6 py-4">
+            <div
+                id="pesanModalArsip"
+                class="mb-3 hidden rounded-xl px-4 py-3 text-sm font-semibold"
+            ></div>
+
+            <div class="flex justify-end gap-3">
+                <button
+                    type="button"
+                    id="batalModalArsip"
+                    class="rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-50"
+                >
+                    Tutup
+                </button>
+
+                <button
+                    type="button"
+                    id="aktifkanKaryawanArsip"
+                    disabled
+                    class="rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                    Aktifkan Kembali
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL KONFIRMASI SIMPAN ABSENSI -->
+<div
+    id="modalSimpanAbsensi"
+    class="fixed inset-0 z-[100] hidden items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm"
+>
+    <div class="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl">
+
+        <div class="border-b border-slate-200 px-6 py-4">
+            <h2 class="text-lg font-black text-slate-800">
+                Simpan Data Absensi
+            </h2>
+            <p class="mt-1 text-xs text-slate-500">
+                Periksa informasi sebelum menyimpan ke database.
+            </p>
+        </div>
+
+        <div class="space-y-4 p-6">
+
+            <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+                <div class="mb-3 text-sm font-bold text-emerald-800">
+                    Ringkasan Data
+                </div>
+
+                <div class="space-y-2 text-sm">
+                    <div class="flex justify-between gap-3">
+                        <span class="text-slate-600">Periode</span>
+                        <strong id="periodeSimpanAbsensi" class="text-right text-slate-800">
+                            -
+                        </strong>
+                    </div>
+
+                    <div class="flex justify-between gap-3">
+                        <span class="text-slate-600">Jumlah data</span>
+                        <strong id="jumlahDataSimpan" class="text-slate-800">
+                            0
+                        </strong>
+                    </div>
+
+                    <div class="flex justify-between gap-3">
+                        <span class="text-slate-600">Data terisi</span>
+                        <strong id="jumlahDataTerisi" class="text-emerald-700">
+                            0
+                        </strong>
+                    </div>
+
+                    <div class="flex justify-between gap-3">
+                        <span class="text-slate-600">Data kosong</span>
+                        <strong id="jumlahDataKosong" class="text-slate-800">
+                            0
+                        </strong>
+                    </div>
+                </div>
+            </div>
+
+            <div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-800">
+                Data absensi yang kosong akan diproses sesuai aturan API penyimpanan, termasuk penghapusan data kosong yang sebelumnya tersimpan.
+            </div>
+
+            <div
+                id="pesanSimpanAbsensi"
+                class="hidden rounded-xl px-4 py-3 text-sm font-semibold"
+            ></div>
+
+            <div class="flex justify-end gap-3 border-t border-slate-100 pt-4">
+                <button
+                    type="button"
+                    id="batalSimpanAbsensi"
+                    class="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-50"
+                >
+                    Batal
+                </button>
+
+                <button
+                    type="button"
+                    id="konfirmasiSimpanAbsensi"
+                    class="rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                    Ya, Simpan Absensi
+                </button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
 <body class="min-h-screen bg-slate-100 font-sans text-slate-800">
     <header
         class="border-b border-sky-700/30 bg-gradient-to-r from-slate-950 via-sky-950 to-sky-800 text-white shadow-lg">
@@ -413,13 +927,15 @@
                         class="h-10 rounded-xl border border-amber-200 bg-amber-50 px-3.5 text-sm font-bold text-amber-700 shadow-sm transition hover:-translate-y-0.5 hover:border-amber-300 hover:bg-amber-100">
                         Arsip Karyawan
                     </button>
-                    
+
                     <button id="saveAttendance" type="button"
                         class="h-10 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 text-sm font-black text-emerald-700 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-300 hover:bg-emerald-100">
                         💾 Simpan Absensi
                     </button>
-                    <div class="export-absensi flex h-10 items-center overflow-hidden rounded-xl border border-emerald-200 bg-white shadow-sm transition hover:border-emerald-300">
-                        <label for="periodeExcel" class="hidden h-full items-center border-r border-emerald-100 bg-emerald-50 px-3 text-xs font-bold text-emerald-700 sm:flex">
+                    <div
+                        class="export-absensi flex h-10 items-center overflow-hidden rounded-xl border border-emerald-200 bg-white shadow-sm transition hover:border-emerald-300">
+                        <label for="periodeExcel"
+                            class="hidden h-full items-center border-r border-emerald-100 bg-emerald-50 px-3 text-xs font-bold text-emerald-700 sm:flex">
                             Periode
                         </label>
 
@@ -444,9 +960,47 @@
                     <button
                         class="h-10 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 text-sm font-bold text-emerald-700 transition hover:-translate-y-0.5 hover:border-emerald-300 hover:bg-emerald-100"
                         id="exportPng">PNG</button>
-                    <button
-                        class="h-10 rounded-xl border border-red-200 bg-white px-3.5 text-sm font-bold text-red-600 transition hover:-translate-y-0.5 hover:bg-red-50"
-                        id="reset">Reset</button>
+                    <button type="button" id="reset"
+                        class="h-10 rounded-xl border border-red-200 bg-white px-3.5 text-sm font-bold text-red-600 transition hover:-translate-y-0.5 hover:bg-red-50">
+                        Reset
+                    </button>
+
+                    <!-- MODAL KONFIRMASI RESET -->
+                    <div id="modalKonfirmasiReset"
+                        class="fixed inset-0 z-[9999] hidden items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+                        <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+                            <div
+                                class="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-amber-100 text-2xl font-bold text-amber-600">
+                                !
+                            </div>
+
+                            <h3 class="text-lg font-bold text-gray-800">
+                                Konfirmasi Reset
+                            </h3>
+
+                            <p class="mt-3 text-sm font-medium text-gray-700">
+                                Apakah data absensi sudah disimpan?
+                            </p>
+
+                            <p class="mt-2 text-sm leading-relaxed text-gray-500">
+                                Pastikan seluruh perubahan absensi sudah disimpan
+                                sebelum memperbarui tampilan.
+                            </p>
+
+                            <div class="mt-6 flex justify-end gap-3">
+                                <button type="button" id="batalReset"
+                                    class="rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-600 transition hover:bg-gray-100">
+                                    Belum, Batalkan
+                                </button>
+
+                                <button type="button" id="lanjutReset"
+                                    class="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700">
+                                    Sudah, Lanjutkan
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
                 </div>
 
                 <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">

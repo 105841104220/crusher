@@ -565,8 +565,294 @@ async function saveAttendanceToDatabase() {
     }
 }
 
-// Hubungkan fungsi dengan tombol HTML.
-$("saveAttendance").addEventListener("click", saveAttendanceToDatabase);
+
+// ================================================================
+// SIMPAN ABSENSI DENGAN MODAL KONFIRMASI
+// ================================================================
+
+const modalSimpanAbsensi = $("modalSimpanAbsensi");
+const tombolKonfirmasiSimpan = $("konfirmasiSimpanAbsensi");
+const tombolBatalSimpan = $("batalSimpanAbsensi");
+const pesanSimpanAbsensi = $("pesanSimpanAbsensi");
+
+let dataPendingSimpanAbsensi = null;
+
+
+// ------------------------------------------------
+// FORMAT TANGGAL
+// ------------------------------------------------
+
+function formatTanggalSimpanAbsensi(tanggal) {
+    return tanggal.toLocaleDateString("id-ID", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric"
+    });
+}
+
+
+// ------------------------------------------------
+// MEMBUAT DATA ABSENSI
+// ------------------------------------------------
+
+function buatDataSimpanAbsensi() {
+    const dates = dateList();
+    const data = [];
+
+    // Mengambil data Shift yang sedang ditampilkan.
+    visibleGroups().forEach(group => {
+        group.employees.forEach(employee => {
+            const employeeIndex =
+                groups[group.gi].employees.indexOf(employee);
+
+            const employeeKey = `${group.gi}-${employeeIndex}`;
+
+            dates.forEach((date, dateIndex) => {
+                if (defaultShift(dateIndex) === "OFF") return;
+
+                data.push({
+                    employeeId: String(employee[0]),
+                    tanggal: dateKey(date),
+                    status: shiftRemark(employeeKey, employee, date)
+                });
+            });
+        });
+    });
+
+    // Mengambil data Nonshift yang sedang ditampilkan.
+    const isNight = $("nonShiftPeriod").value === "MALAM";
+
+    const periodLabel = isNight
+        ? "NONSHIFT MALAM"
+        : "NONSHIFT SIANG";
+
+    const roster = isNight
+        ? nonShiftGroupsMalam
+        : nonShiftGroupsSiang;
+
+    roster.forEach(group => {
+        group.employees.forEach(employee => {
+            const employeeKey =
+                `NONSHIFT_${periodLabel}_${employee[0]}`;
+
+            dates.forEach(date => {
+                const entryKey =
+                    `${employeeKey}|${dateKey(date)}|KETERANGAN`;
+
+                data.push({
+                    employeeId: String(employee[0]),
+                    tanggal: dateKey(date),
+                    status: attendance[entryKey] || ""
+                });
+            });
+        });
+    });
+
+    return {
+        dates,
+        data
+    };
+}
+
+
+// ------------------------------------------------
+// MENAMPILKAN PESAN
+// ------------------------------------------------
+
+function tampilkanPesanSimpanAbsensi(pesan, tipe = "error") {
+    pesanSimpanAbsensi.textContent = pesan;
+
+    pesanSimpanAbsensi.className =
+        "rounded-xl px-4 py-3 text-sm font-semibold";
+
+    if (tipe === "success") {
+        pesanSimpanAbsensi.classList.add(
+            "border",
+            "border-emerald-200",
+            "bg-emerald-50",
+            "text-emerald-700"
+        );
+    } else {
+        pesanSimpanAbsensi.classList.add(
+            "border",
+            "border-red-200",
+            "bg-red-50",
+            "text-red-700"
+        );
+    }
+}
+
+
+// ------------------------------------------------
+// MEMBUKA MODAL KONFIRMASI
+// ------------------------------------------------
+
+async function bukaModalSimpanAbsensi() {
+    const hasil = buatDataSimpanAbsensi();
+
+    const dates = hasil.dates;
+    const data = hasil.data;
+
+    if (!dates.length) {
+        tampilkanPesanSimpanAbsensi(
+            "Tidak ada tanggal absensi yang dapat disimpan."
+        );
+        return;
+    }
+
+    dataPendingSimpanAbsensi = data;
+
+    const dataTerisi = data.filter(
+        item => String(item.status || "").trim() !== ""
+    ).length;
+
+    const dataKosong = data.length - dataTerisi;
+
+    $("periodeSimpanAbsensi").textContent =
+        `${formatTanggalSimpanAbsensi(dates[0])} - ${formatTanggalSimpanAbsensi(dates[dates.length - 1])}`;
+
+    $("jumlahDataSimpan").textContent = data.length;
+    $("jumlahDataTerisi").textContent = dataTerisi;
+    $("jumlahDataKosong").textContent = dataKosong;
+
+    pesanSimpanAbsensi.className = "hidden";
+    pesanSimpanAbsensi.textContent = "";
+
+    tombolKonfirmasiSimpan.disabled = false;
+    tombolKonfirmasiSimpan.textContent = "Ya, Simpan Absensi";
+
+    tombolBatalSimpan.disabled = false;
+
+    modalSimpanAbsensi.classList.remove("hidden");
+    modalSimpanAbsensi.classList.add("flex");
+}
+
+
+// ------------------------------------------------
+// MENUTUP MODAL
+// ------------------------------------------------
+
+function tutupModalSimpanAbsensi() {
+    modalSimpanAbsensi.classList.add("hidden");
+    modalSimpanAbsensi.classList.remove("flex");
+
+    dataPendingSimpanAbsensi = null;
+}
+
+tombolBatalSimpan.onclick = () => {
+    if (tombolKonfirmasiSimpan.disabled) return;
+
+    tutupModalSimpanAbsensi();
+};
+
+
+// ------------------------------------------------
+// PROSES SIMPAN KE DATABASE SQLITE
+// ------------------------------------------------
+
+async function saveAttendanceToDatabase() {
+    if (!dataPendingSimpanAbsensi) {
+        tampilkanPesanSimpanAbsensi(
+            "Data absensi tidak tersedia. Silakan buka ulang modal."
+        );
+        return;
+    }
+
+    const button = $("saveAttendance");
+
+    try {
+        button.disabled = true;
+        button.textContent = "⏳ MENYIMPAN...";
+
+        tombolKonfirmasiSimpan.disabled = true;
+        tombolBatalSimpan.disabled = true;
+
+        tombolKonfirmasiSimpan.textContent = "Menyimpan...";
+
+        const data = dataPendingSimpanAbsensi;
+
+        const response = await fetch("/api/absensi/simpan", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ data })
+        });
+
+        const hasil = await response.json();
+
+        if (!response.ok || !hasil.success) {
+            throw new Error(
+                hasil.message || "Gagal menyimpan absensi."
+            );
+        }
+
+        // Muat ulang data dari SQLite.
+        await loadAttendanceFromDatabase();
+
+        render();
+
+        // Tampilkan hasil penyimpanan.
+        tampilkanPesanSimpanAbsensi(
+            `ABSENSI BERHASIL DISIMPAN! Data tersimpan/diperbarui: ${hasil.tersimpan}. Data kosong dihapus: ${hasil.dihapus}.`,
+            "success"
+        );
+
+        tombolKonfirmasiSimpan.textContent = "Selesai";
+
+        // Tombol selesai menutup modal.
+        tombolKonfirmasiSimpan.disabled = false;
+
+        tombolKonfirmasiSimpan.onclick = () => {
+            tombolKonfirmasiSimpan.onclick = simpanAbsensiDariModal;
+            tutupModalSimpanAbsensi();
+        };
+
+    } catch (error) {
+        console.error("GAGAL SIMPAN ABSENSI:", error);
+
+        tampilkanPesanSimpanAbsensi(
+            "Gagal menyimpan absensi: " + error.message
+        );
+
+        tombolKonfirmasiSimpan.disabled = false;
+        tombolKonfirmasiSimpan.textContent = "Coba Simpan Lagi";
+
+        tombolBatalSimpan.disabled = false;
+
+    } finally {
+        button.disabled = false;
+        button.textContent = "💾 Simpan Absensi";
+    }
+}
+
+
+// ------------------------------------------------
+// HUBUNGKAN TOMBOL MODAL
+// ------------------------------------------------
+
+function simpanAbsensiDariModal() {
+    saveAttendanceToDatabase();
+}
+
+tombolKonfirmasiSimpan.onclick = simpanAbsensiDariModal;
+
+$("saveAttendance").addEventListener(
+    "click",
+    bukaModalSimpanAbsensi
+);
+
+
+// Klik area luar modal untuk membatalkan.
+modalSimpanAbsensi.addEventListener("click", event => {
+    if (
+        event.target === modalSimpanAbsensi &&
+        !tombolKonfirmasiSimpan.disabled
+    ) {
+        tutupModalSimpanAbsensi();
+    }
+});
+
 function defaultShift(dateIndex) {
     const attendanceType = $("attendanceType")?.value || "SHIFT";
     if (attendanceType === "NONSHIFT_SIANG") return "PAGI";
@@ -895,31 +1181,89 @@ $("nonShiftPeriod").onchange = () => {
     render();
 };
 
-$("addEmployee").onclick = async () => {
-    // Pilih penempatan karyawan
-    const placement = (
-        prompt(
-            "Tambahkan ke: Shift A, B, C, Nonshift Siang, atau Nonshift Malam? (A/B/C/SIANG/MALAM)",
-            currentShiftLetter()
-        ) || ""
-    ).trim().toUpperCase();
 
-    if (!["A", "B", "C", "SIANG", "MALAM"].includes(placement)) {
-        alert("Pilihan tidak valid. Masukkan A, B, C, SIANG, atau MALAM.");
-        return;
+// ================================================================
+// TAMBAH KARYAWAN MENGGUNAKAN MODAL TAILWIND
+// ================================================================
+
+const modalTambah = $("modalTambahKaryawan");
+const formTambah = $("formTambahKaryawan");
+const pesanTambah = $("pesanTambahKaryawan");
+
+const inputId = $("inputIdKaryawan");
+const inputNama = $("inputNamaKaryawan");
+const inputJabatan = $("inputJabatanKaryawan");
+const inputKelompok = $("inputKelompokKaryawan");
+
+const tombolSimpanTambah = $("simpanTambahKaryawan");
+
+// Membuka modal tambah karyawan.
+$("addEmployee").onclick = () => {
+    formTambah.reset();
+
+    pesanTambah.classList.add("hidden");
+    pesanTambah.textContent = "";
+
+    // Mengikuti kelompok shift yang sedang dipilih jika tersedia.
+    const shiftSekarang = currentShiftLetter();
+
+    if (["A", "B", "C"].includes(shiftSekarang)) {
+        inputKelompok.value = shiftSekarang;
+    } else {
+        inputKelompok.value = "";
     }
 
-    // Input data karyawan
-    const name = prompt("Nama karyawan:");
-    if (name === null || !name.trim()) return;
+    modalTambah.classList.remove("hidden");
+    modalTambah.classList.add("flex");
 
-    const id = prompt("ID karyawan:");
-    if (id === null || !id.trim()) return;
+    inputId.focus();
+};
 
-    const job = prompt("Jabatan:");
-    if (job === null || !job.trim()) return;
+// Menutup modal.
+function tutupModalTambahKaryawan() {
+    modalTambah.classList.add("hidden");
+    modalTambah.classList.remove("flex");
+}
 
-    // Konversi penempatan ke kelompok database
+$("tutupModalTambah").onclick = tutupModalTambahKaryawan;
+$("batalTambahKaryawan").onclick = tutupModalTambahKaryawan;
+
+// Tutup modal jika area luar diklik.
+modalTambah.addEventListener("click", (event) => {
+    if (event.target === modalTambah) {
+        tutupModalTambahKaryawan();
+    }
+});
+
+// Menampilkan pesan di dalam modal.
+function tampilkanPesanTambah(pesan, tipe = "error") {
+    pesanTambah.textContent = pesan;
+
+    pesanTambah.className = "rounded-xl px-4 py-3 text-sm font-medium";
+
+    if (tipe === "success") {
+        pesanTambah.classList.add(
+            "bg-green-50",
+            "text-green-700",
+            "border",
+            "border-green-200"
+        );
+    } else {
+        pesanTambah.classList.add(
+            "bg-red-50",
+            "text-red-700",
+            "border",
+            "border-red-200"
+        );
+    }
+}
+
+// Proses penyimpanan karyawan.
+formTambah.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const placement = inputKelompok.value;
+
     const kelompokMap = {
         A: "SHIFT A",
         B: "SHIFT B",
@@ -929,13 +1273,31 @@ $("addEmployee").onclick = async () => {
     };
 
     const dataKaryawan = {
-        id: id.trim(),
-        nama: name.trim(),
-        jabatan: job.trim(),
+        id: inputId.value.trim(),
+        nama: inputNama.value.trim(),
+        jabatan: inputJabatan.value.trim(),
         kelompok: kelompokMap[placement]
     };
 
+    // Validasi input.
+    if (
+        !dataKaryawan.id ||
+        !dataKaryawan.nama ||
+        !dataKaryawan.jabatan ||
+        !dataKaryawan.kelompok
+    ) {
+        tampilkanPesanTambah(
+            "Semua kolom wajib diisi."
+        );
+        return;
+    }
+
     try {
+        tombolSimpanTambah.disabled = true;
+        tombolSimpanTambah.textContent = "Menyimpan...";
+
+        pesanTambah.classList.add("hidden");
+
         const response = await fetch("/api/karyawan", {
             method: "POST",
             headers: {
@@ -947,31 +1309,169 @@ $("addEmployee").onclick = async () => {
         const hasil = await response.json();
 
         if (!response.ok || !hasil.success) {
-            alert(hasil.message || "Gagal menambahkan karyawan.");
+            tampilkanPesanTambah(
+                hasil.message || "Gagal menambahkan karyawan."
+            );
             return;
         }
 
-        // Ambil ulang data terbaru dari SQLite
+        // Muat ulang data karyawan dari SQLite.
         await loadKaryawanFromDatabase();
 
         render();
 
-        alert("Karyawan berhasil ditambahkan ke database SQLite!");
+        // Tampilkan pesan berhasil.
+        tampilkanPesanTambah(
+            `Karyawan ${dataKaryawan.nama} berhasil ditambahkan!`,
+            "success"
+        );
+
+        // Kosongkan form setelah berhasil.
+        formTambah.reset();
 
     } catch (error) {
         console.error("Gagal menambahkan karyawan:", error);
-        alert("Tidak dapat terhubung ke server.");
+
+        tampilkanPesanTambah(
+            "Tidak dapat terhubung ke server. Silakan coba kembali."
+        );
+
+    } finally {
+        tombolSimpanTambah.disabled = false;
+        tombolSimpanTambah.textContent = "Simpan Karyawan";
     }
+});
+
+// ================================================================
+// FITUR EDIT KARYAWAN MENGGUNAKAN MODAL
+// ================================================================
+
+const modalEditKaryawan = $("modalEditKaryawan");
+const formEditKaryawan = $("formEditKaryawan");
+
+const inputCariIdEdit = $("inputCariIdEdit");
+const inputNamaEdit = $("inputNamaEdit");
+const inputJabatanEdit = $("inputJabatanEdit");
+const inputKelompokEdit = $("inputKelompokEdit");
+
+const pesanEditKaryawan = $("pesanEditKaryawan");
+
+const tombolCariEdit = $("cariKaryawanEdit");
+const tombolSimpanEdit = $("simpanEditKaryawan");
+
+let karyawanTargetEdit = null;
+
+
+// Menampilkan pesan pada modal.
+function tampilkanPesanEdit(pesan, tipe = "error") {
+    pesanEditKaryawan.textContent = pesan;
+
+    pesanEditKaryawan.className =
+        "rounded-xl px-4 py-3 text-sm font-semibold";
+
+    if (tipe === "success") {
+        pesanEditKaryawan.classList.add(
+            "bg-green-50",
+            "text-green-700",
+            "border",
+            "border-green-200"
+        );
+    } else {
+        pesanEditKaryawan.classList.add(
+            "bg-red-50",
+            "text-red-700",
+            "border",
+            "border-red-200"
+        );
+    }
+}
+
+
+// Menyembunyikan pesan.
+function sembunyikanPesanEdit() {
+    pesanEditKaryawan.textContent = "";
+    pesanEditKaryawan.className = "hidden";
+}
+
+
+// Mengunci atau membuka input data.
+function aturInputEdit(aktif) {
+    inputNamaEdit.disabled = !aktif;
+    inputJabatanEdit.disabled = !aktif;
+    inputKelompokEdit.disabled = !aktif;
+    tombolSimpanEdit.disabled = !aktif;
+}
+
+
+// Mengosongkan form.
+function resetFormEditKaryawan() {
+    formEditKaryawan.reset();
+
+    karyawanTargetEdit = null;
+
+    inputNamaEdit.value = "";
+    inputJabatanEdit.value = "";
+    inputKelompokEdit.value = "";
+
+    aturInputEdit(false);
+    sembunyikanPesanEdit();
+
+    tombolCariEdit.disabled = false;
+    tombolCariEdit.textContent = "Cari";
+}
+
+
+// Membuka modal edit.
+$("editEmployee").onclick = () => {
+    resetFormEditKaryawan();
+
+    modalEditKaryawan.classList.remove("hidden");
+    modalEditKaryawan.classList.add("flex");
+
+    inputCariIdEdit.focus();
 };
 
-$("editEmployee").onclick = async () => {
-    const id = prompt("Masukkan ID karyawan yang akan diedit:");
-    if (id === null || !id.trim()) return;
 
-    const normalizedId = id.trim();
+// Menutup modal edit.
+function tutupModalEditKaryawan() {
+    modalEditKaryawan.classList.add("hidden");
+    modalEditKaryawan.classList.remove("flex");
+
+    resetFormEditKaryawan();
+}
+
+$("tutupModalEdit").onclick = tutupModalEditKaryawan;
+
+$("batalEditKaryawan").onclick = tutupModalEditKaryawan;
+
+
+// Menutup modal jika area luar diklik.
+modalEditKaryawan.addEventListener("click", (event) => {
+    if (event.target === modalEditKaryawan) {
+        tutupModalEditKaryawan();
+    }
+});
+
+
+// ================================================================
+// MENCARI KARYAWAN BERDASARKAN ID
+// ================================================================
+
+tombolCariEdit.onclick = () => {
+
+    sembunyikanPesanEdit();
+
+    const normalizedId = inputCariIdEdit.value.trim();
+
+    if (!normalizedId) {
+        tampilkanPesanEdit("Masukkan ID karyawan terlebih dahulu.");
+        inputCariIdEdit.focus();
+        return;
+    }
+
     const matches = [];
 
-    // Cari karyawan Shift A, B, dan C
+    // Cari karyawan Shift A, B, dan C.
     groups.forEach(g => {
         g.employees.forEach(e => {
             if (String(e[0]).trim() === normalizedId) {
@@ -983,7 +1483,7 @@ $("editEmployee").onclick = async () => {
         });
     });
 
-    // Cari karyawan Nonshift Siang
+    // Cari karyawan Nonshift Siang.
     nonShiftGroupsSiang.forEach(g => {
         g.employees.forEach(e => {
             if (String(e[0]).trim() === normalizedId) {
@@ -995,7 +1495,7 @@ $("editEmployee").onclick = async () => {
         });
     });
 
-    // Cari karyawan Nonshift Malam
+    // Cari karyawan Nonshift Malam.
     nonShiftGroupsMalam.forEach(g => {
         g.employees.forEach(e => {
             if (String(e[0]).trim() === normalizedId) {
@@ -1007,44 +1507,76 @@ $("editEmployee").onclick = async () => {
         });
     });
 
+    // ID tidak ditemukan.
     if (matches.length === 0) {
-        alert("ID karyawan tidak ditemukan.");
+        tampilkanPesanEdit("ID karyawan tidak ditemukan.");
+        aturInputEdit(false);
+        karyawanTargetEdit = null;
         return;
     }
 
+    // ID ditemukan lebih dari satu.
     if (matches.length > 1) {
-        alert("ID ditemukan lebih dari satu kali. Periksa data karyawan terlebih dahulu.");
+        tampilkanPesanEdit(
+            "ID ditemukan lebih dari satu kali. Periksa data karyawan terlebih dahulu."
+        );
+
+        aturInputEdit(false);
+        karyawanTargetEdit = null;
         return;
     }
 
+    // Ambil data karyawan.
     const target = matches[0];
     const employee = target.employee;
 
-    // Input perubahan data
-    const newName = prompt("Nama karyawan:", employee[1]);
-    if (newName === null) return;
+    karyawanTargetEdit = {
+        id: normalizedId,
+        employee: employee,
+        placement: target.placement
+    };
 
-    const newJob = prompt("Jabatan:", employee[2]);
-    if (newJob === null) return;
+    // Tampilkan data pada form.
+    inputNamaEdit.value = employee[1] || "";
+    inputJabatanEdit.value = employee[2] || "";
+    inputKelompokEdit.value = target.placement;
 
-    const newPlacement = (
-        prompt(
-            "Penempatan (A/B/C/SIANG/MALAM):",
-            target.placement
-        ) || ""
-    ).trim().toUpperCase();
+    aturInputEdit(true);
 
-    if (!["A", "B", "C", "SIANG", "MALAM"].includes(newPlacement)) {
-        alert("Penempatan tidak valid.");
+    tampilkanPesanEdit(
+        "Data karyawan ditemukan. Silakan perbarui informasi.",
+        "success"
+    );
+};
+
+
+// ================================================================
+// SIMPAN PERUBAHAN DATA KARYAWAN
+// ================================================================
+
+formEditKaryawan.onsubmit = async (event) => {
+    event.preventDefault();
+
+    sembunyikanPesanEdit();
+
+    if (!karyawanTargetEdit) {
+        tampilkanPesanEdit("Cari karyawan terlebih dahulu.");
         return;
     }
 
-    if (!newName.trim() || !newJob.trim()) {
-        alert("Nama dan jabatan wajib diisi.");
+    const normalizedId = karyawanTargetEdit.id;
+
+    const newName = inputNamaEdit.value.trim();
+    const newJob = inputJabatanEdit.value.trim();
+    const newPlacement = inputKelompokEdit.value;
+
+    if (!newName || !newJob || !newPlacement) {
+        tampilkanPesanEdit(
+            "Nama, jabatan, dan penempatan wajib diisi."
+        );
         return;
     }
 
-    // Konversi penempatan ke kelompok database
     const kelompokMap = {
         A: "SHIFT A",
         B: "SHIFT B",
@@ -1054,12 +1586,15 @@ $("editEmployee").onclick = async () => {
     };
 
     const dataUpdate = {
-        nama: newName.trim(),
-        jabatan: newJob.trim(),
+        nama: newName,
+        jabatan: newJob,
         kelompok: kelompokMap[newPlacement]
     };
 
     try {
+        tombolSimpanEdit.disabled = true;
+        tombolSimpanEdit.textContent = "Menyimpan...";
+
         const response = await fetch(
             `/api/karyawan/${encodeURIComponent(normalizedId)}`,
             {
@@ -1074,32 +1609,155 @@ $("editEmployee").onclick = async () => {
         const hasil = await response.json();
 
         if (!response.ok || !hasil.success) {
-            alert(hasil.message || "Gagal memperbarui data karyawan.");
+            tampilkanPesanEdit(
+                hasil.message || "Gagal memperbarui data karyawan."
+            );
             return;
         }
 
-        // Muat ulang data dari SQLite
+        // Muat ulang data dari SQLite.
         await loadKaryawanFromDatabase();
 
         render();
 
-        alert("Data karyawan berhasil diperbarui!");
+        tampilkanPesanEdit(
+            "Data karyawan berhasil diperbarui!",
+            "success"
+        );
+
+        // Tutup modal setelah berhasil.
+        setTimeout(() => {
+            tutupModalEditKaryawan();
+        }, 1200);
 
     } catch (error) {
         console.error("Gagal mengedit karyawan:", error);
-        alert("Tidak dapat terhubung ke server.");
+
+        tampilkanPesanEdit(
+            "Tidak dapat terhubung ke server."
+        );
+
+    } finally {
+        tombolSimpanEdit.textContent = "Simpan Perubahan";
+
+        if (karyawanTargetEdit) {
+            tombolSimpanEdit.disabled = false;
+        }
     }
 };
 
-$("deleteEmployee").onclick = async () => {
-    const id = prompt("Masukkan ID karyawan yang akan dinonaktifkan:");
-    if (id === null || !id.trim()) return;
 
-    const normalizedId = id.trim();
+ // ================================================================
+ // FITUR NONAKTIFKAN KARYAWAN MENGGUNAKAN MODAL
+ // ================================================================
 
-    // Cari karyawan berdasarkan ID di seluruh kelompok.
+const modalHapusKaryawan = $("modalHapusKaryawan");
+const inputCariIdHapus = $("inputCariIdHapus");
+const detailKaryawanHapus = $("detailKaryawanHapus");
+const pesanHapusKaryawan = $("pesanHapusKaryawan");
+
+const tombolCariHapus = $("cariKaryawanHapus");
+const tombolKonfirmasiHapus = $("konfirmasiHapusKaryawan");
+
+let targetKaryawanHapus = null;
+
+
+// Menampilkan pesan.
+function tampilkanPesanHapus(pesan, tipe = "error") {
+    pesanHapusKaryawan.textContent = pesan;
+
+    pesanHapusKaryawan.className =
+        "rounded-xl px-4 py-3 text-sm font-semibold";
+
+    if (tipe === "success") {
+        pesanHapusKaryawan.classList.add(
+            "border", "border-green-200",
+            "bg-green-50", "text-green-700"
+        );
+    } else {
+        pesanHapusKaryawan.classList.add(
+            "border", "border-red-200",
+            "bg-red-50", "text-red-700"
+        );
+    }
+}
+
+
+// Menyembunyikan pesan.
+function sembunyikanPesanHapus() {
+    pesanHapusKaryawan.textContent = "";
+    pesanHapusKaryawan.className = "hidden";
+}
+
+
+// Reset modal.
+function resetModalHapusKaryawan() {
+    inputCariIdHapus.value = "";
+
+    detailKaryawanHapus.classList.add("hidden");
+
+    targetKaryawanHapus = null;
+
+    tombolKonfirmasiHapus.disabled = true;
+    tombolKonfirmasiHapus.textContent = "Nonaktifkan";
+
+    tombolCariHapus.disabled = false;
+    tombolCariHapus.textContent = "Cari";
+
+    sembunyikanPesanHapus();
+}
+
+
+// Buka modal.
+$("deleteEmployee").onclick = () => {
+    resetModalHapusKaryawan();
+
+    modalHapusKaryawan.classList.remove("hidden");
+    modalHapusKaryawan.classList.add("flex");
+
+    inputCariIdHapus.focus();
+};
+
+
+// Tutup modal.
+function tutupModalHapusKaryawan() {
+    modalHapusKaryawan.classList.add("hidden");
+    modalHapusKaryawan.classList.remove("flex");
+
+    resetModalHapusKaryawan();
+}
+
+$("tutupModalHapus").onclick = tutupModalHapusKaryawan;
+
+$("batalHapusKaryawan").onclick = tutupModalHapusKaryawan;
+
+
+// Klik area luar modal.
+modalHapusKaryawan.addEventListener("click", (event) => {
+    if (event.target === modalHapusKaryawan) {
+        tutupModalHapusKaryawan();
+    }
+});
+
+
+// ================================================================
+// CARI KARYAWAN
+// ================================================================
+
+tombolCariHapus.onclick = () => {
+    sembunyikanPesanHapus();
+
+    const normalizedId = inputCariIdHapus.value.trim();
+
+    if (!normalizedId) {
+        tampilkanPesanHapus("Masukkan ID karyawan terlebih dahulu.");
+        inputCariIdHapus.focus();
+        return;
+    }
+
     const semuaKaryawan = [];
 
+    // Shift A, B, dan C.
     groups.forEach(g => {
         g.employees.forEach(e => {
             if (String(e[0]).trim() === normalizedId) {
@@ -1111,6 +1769,7 @@ $("deleteEmployee").onclick = async () => {
         });
     });
 
+    // Nonshift Siang.
     nonShiftGroupsSiang.forEach(g => {
         g.employees.forEach(e => {
             if (String(e[0]).trim() === normalizedId) {
@@ -1122,6 +1781,7 @@ $("deleteEmployee").onclick = async () => {
         });
     });
 
+    // Nonshift Malam.
     nonShiftGroupsMalam.forEach(g => {
         g.employees.forEach(e => {
             if (String(e[0]).trim() === normalizedId) {
@@ -1134,32 +1794,67 @@ $("deleteEmployee").onclick = async () => {
     });
 
     if (semuaKaryawan.length === 0) {
-        alert("Karyawan tidak ditemukan di daftar aktif.");
+        targetKaryawanHapus = null;
+        tombolKonfirmasiHapus.disabled = true;
+
+        tampilkanPesanHapus(
+            "Karyawan tidak ditemukan di daftar aktif."
+        );
         return;
     }
 
     if (semuaKaryawan.length > 1) {
-        alert("ID ditemukan lebih dari satu kali. Periksa data karyawan terlebih dahulu.");
+        targetKaryawanHapus = null;
+        tombolKonfirmasiHapus.disabled = true;
+
+        tampilkanPesanHapus(
+            "ID ditemukan lebih dari satu kali. Periksa data karyawan terlebih dahulu."
+        );
         return;
     }
 
     const target = semuaKaryawan[0];
     const employee = target.employee;
 
-    const konfirmasi = confirm(
-        `Nonaktifkan karyawan berikut?\n\n` +
-        `ID: ${employee[0]}\n` +
-        `Nama: ${employee[1]}\n` +
-        `Jabatan: ${employee[2]}\n` +
-        `Penempatan: ${target.placement}\n\n` +
-        `Riwayat absensi, jadwal, dan cuti akan tetap tersimpan.`
-    );
+    targetKaryawanHapus = {
+        id: normalizedId,
+        employee: employee
+    };
 
-    if (!konfirmasi) return;
+    // Tampilkan detail karyawan.
+    $("detailIdHapus").textContent = employee[0];
+    $("detailNamaHapus").textContent = employee[1];
+    $("detailJabatanHapus").textContent = employee[2];
+    $("detailPenempatanHapus").textContent = target.placement;
+
+    detailKaryawanHapus.classList.remove("hidden");
+
+    tombolKonfirmasiHapus.disabled = false;
+
+    tampilkanPesanHapus(
+        "Karyawan ditemukan. Periksa data sebelum menonaktifkan.",
+        "success"
+    );
+};
+
+// ================================================================
+// KONFIRMASI DAN NONAKTIFKAN KARYAWAN
+// ================================================================
+
+tombolKonfirmasiHapus.onclick = async () => {
+    if (!targetKaryawanHapus) {
+        tampilkanPesanHapus("Cari karyawan terlebih dahulu.");
+        return;
+    }
+
+    const id = targetKaryawanHapus.id;
 
     try {
+        tombolKonfirmasiHapus.disabled = true;
+        tombolKonfirmasiHapus.textContent = "Memproses...";
+
         const response = await fetch(
-            `/api/karyawan/${encodeURIComponent(normalizedId)}`,
+            `/api/karyawan/${encodeURIComponent(id)}`,
             {
                 method: "DELETE"
             }
@@ -1168,131 +1863,389 @@ $("deleteEmployee").onclick = async () => {
         const hasil = await response.json();
 
         if (!response.ok || !hasil.success) {
-            alert(hasil.message || "Gagal menonaktifkan karyawan.");
+            tampilkanPesanHapus(
+                hasil.message || "Gagal menonaktifkan karyawan."
+            );
             return;
         }
 
-        // Ambil kembali daftar karyawan aktif dari database.
+        // Muat ulang data karyawan aktif.
         await loadKaryawanFromDatabase();
 
         render();
 
-        alert("Karyawan berhasil dinonaktifkan. Riwayat absensi tetap tersimpan.");
+        // Tampilkan hasil.
+        detailKaryawanHapus.classList.add("hidden");
+
+        targetKaryawanHapus = null;
+
+        inputCariIdHapus.value = "";
+
+        tampilkanPesanHapus(
+            "Karyawan berhasil dinonaktifkan. Riwayat absensi tetap tersimpan.",
+            "success"
+        );
 
     } catch (error) {
         console.error("Gagal menonaktifkan karyawan:", error);
-        alert("Tidak dapat terhubung ke server.");
+
+        tampilkanPesanHapus(
+            "Tidak dapat terhubung ke server."
+        );
+
+    } finally {
+        tombolKonfirmasiHapus.textContent = "Nonaktifkan";
+
+        if (targetKaryawanHapus) {
+            tombolKonfirmasiHapus.disabled = false;
+        }
     }
 };
 
+
+// ================================================================
+// FITUR ARSIP KARYAWAN DAN AKTIFKAN KEMBALI
+// ================================================================
+
+const modalArsipKaryawan = $("modalArsipKaryawan");
+const daftarKaryawanArsip = $("daftarKaryawanArsip");
+const detailArsipKaryawan = $("detailArsipKaryawan");
+const pesanDetailArsip = $("pesanDetailArsip");
+const pesanModalArsip = $("pesanModalArsip");
+
+const daftarRiwayatArsip = $("daftarRiwayatArsip");
+const tombolAktifkanArsip = $("aktifkanKaryawanArsip");
+
+let dataKaryawanArsip = [];
+let targetKaryawanArsip = null;
+
+
+// ------------------------------------------------
+// MENAMPILKAN PESAN
+// ------------------------------------------------
+
+function tampilkanPesanModalArsip(pesan, tipe = "error") {
+    pesanModalArsip.textContent = pesan;
+
+    pesanModalArsip.className =
+        "mb-3 rounded-xl px-4 py-3 text-sm font-semibold";
+
+    if (tipe === "success") {
+        pesanModalArsip.classList.add(
+            "border",
+            "border-green-200",
+            "bg-green-50",
+            "text-green-700"
+        );
+    } else {
+        pesanModalArsip.classList.add(
+            "border",
+            "border-red-200",
+            "bg-red-50",
+            "text-red-700"
+        );
+    }
+}
+
+function sembunyikanPesanModalArsip() {
+    pesanModalArsip.textContent = "";
+    pesanModalArsip.className = "hidden";
+}
+
+
+// ------------------------------------------------
+// RESET DETAIL
+// ------------------------------------------------
+
+function resetDetailArsip() {
+    targetKaryawanArsip = null;
+
+    detailArsipKaryawan.classList.add("hidden");
+    pesanDetailArsip.classList.remove("hidden");
+
+    pesanDetailArsip.textContent =
+        "Pilih karyawan dari daftar arsip untuk melihat detail dan riwayat absensinya.";
+
+    daftarRiwayatArsip.replaceChildren();
+
+    $("totalRiwayatArsip").textContent = "0 data";
+
+    tombolAktifkanArsip.disabled = true;
+    tombolAktifkanArsip.textContent = "Aktifkan Kembali";
+}
+
+
+// ------------------------------------------------
+// MENAMPILKAN DAFTAR KARYAWAN ARSIP
+// ------------------------------------------------
+
+function renderDaftarKaryawanArsip() {
+    daftarKaryawanArsip.replaceChildren();
+
+    $("jumlahKaryawanArsip").textContent =
+        `${dataKaryawanArsip.length} Karyawan`;
+
+    if (dataKaryawanArsip.length === 0) {
+        const pesan = document.createElement("p");
+
+        pesan.className =
+            "py-5 text-center text-sm text-slate-400";
+
+        pesan.textContent = "Belum ada karyawan yang diarsipkan.";
+
+        daftarKaryawanArsip.appendChild(pesan);
+        return;
+    }
+
+    dataKaryawanArsip.forEach(karyawan => {
+        const tombol = document.createElement("button");
+
+        tombol.type = "button";
+
+        tombol.className =
+            "w-full rounded-xl border border-slate-200 bg-white p-3 text-left transition hover:border-amber-300 hover:bg-amber-50";
+
+        const nama = document.createElement("div");
+        nama.className = "text-sm font-bold text-slate-800";
+        nama.textContent = karyawan.nama || "-";
+
+        const informasi = document.createElement("div");
+        informasi.className = "mt-1 text-xs text-slate-500";
+        informasi.textContent =
+            `ID: ${karyawan.id} | ${karyawan.jabatan || "-"}`;
+
+        tombol.append(nama, informasi);
+
+        tombol.addEventListener("click", () => {
+            tampilkanDetailKaryawanArsip(karyawan);
+        });
+
+        daftarKaryawanArsip.appendChild(tombol);
+    });
+}
+
+
+// ------------------------------------------------
+// MEMBUKA MODAL DAN MENGAMBIL DATA ARSIP
+// ------------------------------------------------
 
 $("archiveEmployee").onclick = async () => {
+    modalArsipKaryawan.classList.remove("hidden");
+    modalArsipKaryawan.classList.add("flex");
+
+    sembunyikanPesanModalArsip();
+    resetDetailArsip();
+
+    daftarKaryawanArsip.textContent = "Memuat data arsip...";
+
     try {
-        // 1. Ambil daftar karyawan yang sudah diarsipkan.
-        const responseArsip = await fetch("/api/karyawan/arsip");
-        const hasilArsip = await responseArsip.json();
+        const response = await fetch("/api/karyawan/arsip");
+        const hasil = await response.json();
 
-        if (!responseArsip.ok || !hasilArsip.success) {
-            alert(hasilArsip.message || "Gagal mengambil data karyawan arsip.");
-            return;
+        if (!response.ok || !hasil.success) {
+            throw new Error(
+                hasil.message || "Gagal mengambil data karyawan arsip."
+            );
         }
 
-        const daftarArsip = hasilArsip.data || [];
+        dataKaryawanArsip = hasil.data || [];
 
-        if (daftarArsip.length === 0) {
-            alert("Belum ada karyawan yang diarsipkan.");
-            return;
-        }
-
-        // 2. Tampilkan daftar karyawan arsip.
-        const daftarTampil = daftarArsip.map(karyawan =>
-            `ID: ${karyawan.id} | Nama: ${karyawan.nama} | Jabatan: ${karyawan.jabatan}`
-        ).join("\n");
-
-        alert(
-            "DAFTAR KARYAWAN ARSIP\n\n" +
-            daftarTampil
-        );
-
-        // 3. Minta ID karyawan yang ingin diaktifkan kembali.
-        const id = prompt("Masukkan ID karyawan yang ingin diaktifkan kembali:");
-
-        if (id === null || id.trim() === "") {
-            return;
-        }
-
-        // 4. Cari karyawan berdasarkan ID.
-        const target = daftarArsip.find(
-            karyawan =>
-                String(karyawan.id).trim().toLowerCase() ===
-                id.trim().toLowerCase()
-        );
-
-        if (!target) {
-            alert("Karyawan dengan ID tersebut tidak ditemukan dalam arsip.");
-            return;
-        }
-
-        // 5. Ambil riwayat absensi karyawan.
-        const responseRiwayat = await fetch(
-            `/api/absensi/karyawan/${encodeURIComponent(target.id)}`
-        );
-
-        const hasilRiwayat = await responseRiwayat.json();
-
-        if (!responseRiwayat.ok || !hasilRiwayat.success) {
-            alert("Gagal mengambil riwayat absensi karyawan.");
-            return;
-        }
-
-        const daftarRiwayat = hasilRiwayat.data.length
-            ? hasilRiwayat.data.map(item =>
-                `${item.tanggal} : ${item.status}`
-            ).join("\n")
-            : "Belum ada riwayat absensi.";
-
-        // 6. Tampilkan riwayat absensi.
-        alert(
-            `RIWAYAT ABSENSI KARYAWAN\n\n` +
-            `ID: ${target.id}\n` +
-            `Nama: ${target.nama}\n` +
-            `Jabatan: ${target.jabatan}\n\n` +
-            `TOTAL RIWAYAT: ${hasilRiwayat.total}\n\n` +
-            daftarRiwayat
-        );
-
-        // 7. Konfirmasi pengaktifan kembali.
-        if (!confirm(
-            `Apakah karyawan ini ingin diaktifkan kembali?\n\n` +
-            `ID: ${target.id}\n` +
-            `Nama: ${target.nama}`
-        )) {
-            return;
-        }
-
-        // 8. Aktifkan kembali karyawan.
-        const responseAktif = await fetch(
-            `/api/karyawan/${encodeURIComponent(target.id)}/aktif`,
-            { method: "PUT" }
-        );
-
-        const hasilAktif = await responseAktif.json();
-
-        if (!responseAktif.ok || !hasilAktif.success) {
-            alert(hasilAktif.message || "Gagal mengaktifkan karyawan.");
-            return;
-        }
-
-        // 9. Muat ulang data karyawan dan tampilan.
-        await loadKaryawanFromDatabase();
-
-        alert("Karyawan berhasil diaktifkan kembali!");
+        renderDaftarKaryawanArsip();
 
     } catch (error) {
-        console.error("Gagal memproses arsip:", error);
-        alert("Tidak dapat terhubung ke server.");
+        console.error("Gagal mengambil data arsip:", error);
+
+        daftarKaryawanArsip.textContent =
+            "Gagal memuat data arsip. Silakan coba kembali.";
+
+        tampilkanPesanModalArsip(error.message);
     }
 };
+
+
+// ------------------------------------------------
+// MENAMPILKAN DETAIL DAN RIWAYAT ABSENSI
+// ------------------------------------------------
+
+async function tampilkanDetailKaryawanArsip(karyawan) {
+    targetKaryawanArsip = karyawan;
+
+    sembunyikanPesanModalArsip();
+
+    pesanDetailArsip.classList.add("hidden");
+    detailArsipKaryawan.classList.remove("hidden");
+
+    $("arsipDetailId").textContent = karyawan.id || "-";
+    $("arsipDetailNama").textContent = karyawan.nama || "-";
+    $("arsipDetailJabatan").textContent = karyawan.jabatan || "-";
+    $("arsipDetailKelompok").textContent = karyawan.kelompok || "-";
+
+    daftarRiwayatArsip.textContent = "Memuat riwayat absensi...";
+
+    $("totalRiwayatArsip").textContent = "Memuat...";
+
+    tombolAktifkanArsip.disabled = true;
+
+    try {
+        const response = await fetch(
+            `/api/absensi/karyawan/${encodeURIComponent(karyawan.id)}`
+        );
+
+        const hasil = await response.json();
+
+        if (!response.ok || !hasil.success) {
+            throw new Error("Gagal mengambil riwayat absensi karyawan.");
+        }
+
+        // Pastikan pengguna masih memilih karyawan yang sama.
+        if (
+            !targetKaryawanArsip ||
+            String(targetKaryawanArsip.id) !== String(karyawan.id)
+        ) {
+            return;
+        }
+
+        const riwayat = hasil.data || [];
+
+        daftarRiwayatArsip.replaceChildren();
+
+        $("totalRiwayatArsip").textContent =
+            `${hasil.total ?? riwayat.length} data`;
+
+        if (riwayat.length === 0) {
+            const pesan = document.createElement("p");
+
+            pesan.className =
+                "py-4 text-center text-xs text-slate-400";
+
+            pesan.textContent = "Belum ada riwayat absensi.";
+
+            daftarRiwayatArsip.appendChild(pesan);
+        } else {
+            riwayat.forEach(item => {
+                const baris = document.createElement("div");
+
+                baris.className =
+                    "flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs";
+
+                const tanggal = document.createElement("span");
+                tanggal.className = "font-semibold text-slate-600";
+                tanggal.textContent = item.tanggal || "-";
+
+                const status = document.createElement("span");
+                status.className =
+                    "rounded-md bg-sky-50 px-2 py-1 font-bold text-sky-700";
+                status.textContent = item.status || "-";
+
+                baris.append(tanggal, status);
+
+                daftarRiwayatArsip.appendChild(baris);
+            });
+        }
+
+        tombolAktifkanArsip.disabled = false;
+
+    } catch (error) {
+        console.error("Gagal mengambil riwayat:", error);
+
+        daftarRiwayatArsip.textContent =
+            "Gagal mengambil riwayat absensi.";
+
+        $("totalRiwayatArsip").textContent = "Gagal";
+
+        tampilkanPesanModalArsip(error.message);
+    }
+}
+
+
+// ------------------------------------------------
+// AKTIFKAN KEMBALI KARYAWAN
+// ------------------------------------------------
+
+tombolAktifkanArsip.onclick = async () => {
+    if (!targetKaryawanArsip) {
+        tampilkanPesanModalArsip(
+            "Pilih karyawan yang ingin diaktifkan kembali."
+        );
+        return;
+    }
+
+    const target = targetKaryawanArsip;
+
+    try {
+        tombolAktifkanArsip.disabled = true;
+        tombolAktifkanArsip.textContent = "Memproses...";
+
+        const response = await fetch(
+            `/api/karyawan/${encodeURIComponent(target.id)}/aktif`,
+            {
+                method: "PUT"
+            }
+        );
+
+        const hasil = await response.json();
+
+        if (!response.ok || !hasil.success) {
+            throw new Error(
+                hasil.message || "Gagal mengaktifkan karyawan."
+            );
+        }
+
+        // Perbarui data karyawan aktif.
+        await loadKaryawanFromDatabase();
+
+        render();
+
+        // Hapus karyawan dari daftar arsip yang sedang ditampilkan.
+        dataKaryawanArsip = dataKaryawanArsip.filter(
+            karyawan =>
+                String(karyawan.id) !== String(target.id)
+        );
+
+        resetDetailArsip();
+        renderDaftarKaryawanArsip();
+
+        tampilkanPesanModalArsip(
+            `Karyawan ${target.nama} berhasil diaktifkan kembali.`,
+            "success"
+        );
+
+    } catch (error) {
+        console.error("Gagal mengaktifkan karyawan:", error);
+
+        tampilkanPesanModalArsip(error.message);
+
+    } finally {
+        tombolAktifkanArsip.textContent = "Aktifkan Kembali";
+
+        if (targetKaryawanArsip) {
+            tombolAktifkanArsip.disabled = false;
+        }
+    }
+};
+
+
+// ------------------------------------------------
+// TUTUP MODAL
+// ------------------------------------------------
+
+function tutupModalArsipKaryawan() {
+    modalArsipKaryawan.classList.add("hidden");
+    modalArsipKaryawan.classList.remove("flex");
+
+    resetDetailArsip();
+    sembunyikanPesanModalArsip();
+}
+
+$("tutupModalArsip").onclick = tutupModalArsipKaryawan;
+$("batalModalArsip").onclick = tutupModalArsipKaryawan;
+
+modalArsipKaryawan.addEventListener("click", event => {
+    if (event.target === modalArsipKaryawan) {
+        tutupModalArsipKaryawan();
+    }
+});
+
 // ================================================================
 // EXPORT LAPORAN ABSENSI KE EXCEL
 // Periode tanggal 16 sampai tanggal 15 bulan berikutnya
@@ -1533,4 +2486,76 @@ $("export").onclick = () => {
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 0);
 };
+
+
+// ================================================================
+// RESET TAMPILAN ABSENSI
+// ================================================================
+
+
+function inisialisasiModalReset() {
+    const tombolReset = $("reset");
+    const modalReset = $("modalKonfirmasiReset");
+    const tombolBatal = $("batalReset");
+    const tombolLanjut = $("lanjutReset");
+
+    // Pastikan semua elemen HTML ditemukan.
+    if (!tombolReset || !modalReset || !tombolBatal || !tombolLanjut) {
+        console.error("Elemen modal Reset tidak ditemukan!", {
+            tombolReset,
+            modalReset,
+            tombolBatal,
+            tombolLanjut
+        });
+        return;
+    }
+
+    // Buka modal.
+    tombolReset.onclick = () => {
+        modalReset.classList.remove("hidden");
+        modalReset.classList.add("flex");
+    };
+
+    // Batalkan reset.
+    tombolBatal.onclick = () => {
+        modalReset.classList.add("hidden");
+        modalReset.classList.remove("flex");
+    };
+
+    // Lanjutkan reset.
+    tombolLanjut.onclick = async () => {
+        try {
+            tombolLanjut.disabled = true;
+            tombolLanjut.textContent = "Memproses...";
+
+            await loadAttendanceFromDatabase();
+
+            render();
+
+            modalReset.classList.add("hidden");
+            modalReset.classList.remove("flex");
+
+        } catch (error) {
+            console.error("Gagal melakukan reset:", error);
+        } finally {
+            tombolLanjut.disabled = false;
+            tombolLanjut.textContent = "Sudah, Lanjutkan";
+        }
+    };
+
+    // Tutup modal jika area luar diklik.
+    modalReset.addEventListener("click", (event) => {
+        if (event.target === modalReset) {
+            modalReset.classList.add("hidden");
+            modalReset.classList.remove("flex");
+        }
+    });
+}
+
+// Jalankan setelah seluruh elemen HTML tersedia.
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", inisialisasiModalReset);
+} else {
+    inisialisasiModalReset();
+}
 loadKaryawanFromDatabase();
