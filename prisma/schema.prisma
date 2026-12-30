@@ -1,0 +1,59 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Employee {
+  id         String   @id
+  nama       String
+  jabatan    String
+  kelompok   String
+  jenisKerja String
+  shift      String?
+
+  attendance Attendance[]
+  schedules  ShiftSchedule[]
+  leaves     Leave[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Attendance {
+  id         Int      @id @default(autoincrement())
+  employeeId String
+  tanggal    String
+  status     String
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@unique([employeeId, tanggal])
+}
+
+model ShiftSchedule {
+  id         Int      @id @default(autoincrement())
+  employeeId String
+  tanggal    String
+  jadwal     String
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@unique([employeeId, tanggal])
+}
+
+model Leave {
+  id              Int      @id @default(autoincrement())
+  employeeId      String
+  jenisCuti       String
+  tanggalMulai    String
+  tanggalSelesai  String
+  keterangan      String?
+  status          String   @default("PENDING")
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+}

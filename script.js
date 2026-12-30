@@ -1,248 +1,6 @@
-// ================================================================
-// SCRIPT UTAMA ABSENSI — sumber data karyawan disimpan per kelompok shift.
-// Semua variabel dan fungsi di bagian ini menggunakan bahasa Indonesia
-// pada komentar agar alur pengolahan data lebih mudah dipahami.
-// ================================================================
-
-// DATA AWAL SHIFT A
-// Menyimpan daftar karyawan beserta ID dan jabatan untuk Shift A.
-const initialGroupsA = [
-    {
-        name: "Wakil Foreman General Worker", employees: [
-            ["8230315016", "Julkifli Ratumasa", "Wakil Foreman General Worker"]
-        ]
-    },
-    {
-        name: "Operator DT 10 Bola", employees: [
-            ["8221029055", "Jacky Christan Mamahani", "Operator DT 10 Bola 后八轮 司机"]
-        ]
-    },
-    {
-        name: "Operator loader 铲车司机", employees: [
-            ["8230828020", "La Ode Gito", "Operator loader 铲车司机"],
-            ["8241111108", "Renaldo  Josep Paron", "Operator loader 铲车司机"],
-            ["8240227009", "La Ode Nurdan", "Operator loader 铲车司机"],
-            ["8241116015", "Popi Sutrisno", "Operator loader 铲车司机"],
-            ["8230428060", "Chardavan Ngetje", "Operator loader 铲车司机"],
-            ["8220220021", "Kamarudin", "Operator loader 铲车司机"]
-        ]
-    },
-    {
-        name: "Operator Forklift 叉车司机", employees: [
-            ["8221202009", "Hani Makawimbang", "Operator Forklift 叉车司机"],
-        ]
-    },
-    {
-        name: "Welder 焊工", employees: [
-            ["8250728070", "Willy Gideon Leleury", "Welder 焊工"],
-            ["8250809113", "Aldi Arianto Pianaung", "Welder 焊工"],
-            ["8250809117", "Yogi Bunahiri", "Welder 焊工"],
-            ["8251127044", "Galang Riski Soulisa", "Welder 焊工"],
-            ["8221116024", "Mursal Yusup", "Welder 焊工"],
-            ["8250721049", "Muh. Irvan Arfandy H", "Welder 焊工"],
-            ["8241119163", "Nasrul Aris", "Welder 焊工"]
-        ]
-    },
-    {
-        name: "General Worker 普工", employees: [
-            ["8250726058", "Bil Husni Ahmad Djokja", "General Worker 普工"],
-            ["8251006065", "Gifari Selang", "General Worker 普工"],
-            ["8260107020", "Sahrul", "General Worker 普工"],
-            ["8260107017", "Muhidin", "General Worker 普工"],
-            ["8250714073", "Sabarudin", "General Worker 普工"],
-            ["8240705179", "Aron Stepen Meutte", "General Worker 普工"],
-            ["8260914053", "Handri Saomole", "General Worker 普工"],
-            ["8250729043", "Kiong Jefitro Tjuana", "General Worker 普工"],
-        ]
-    }
-];
-
-// DATA SHIFT B
-const initialGroupsB = [
-    {
-        name: "Wakil Foreman General Worker", employees: [
-            ["8210715001", "Bahtiar Umasangaji", "Wakil Foreman General Worker"]
-        ]
-    },
-    {
-        name: "Operator DT 10 Bola", employees: [
-            ["8210702015", "Gugus Awal Yulisyanto", "Operator DT 10 Bola 后八轮 司机"]
-        ]
-    },
-    {
-        name: "Operator loader 铲车司机", employees: [
-            ["8230828013", "Victor Marios Kailem", "Operator loader 铲车司机"],
-            // ["8250711084", "Muh Alam Adnan", "Operator loader 铲车司机"],
-            ["8240922067", "Dolfi Labudo", "Operator loader 铲车司机"],
-            ["8221202011", "Richy Aldinal Karaeng", "Operator loader 铲车司机"],
-            ["8251017104", "Sendi Uwen", "Operator loader 铲车司机"],
-            ["8250711082", "Aswan", "Operator loader 铲车司机"],
-            ["8241111097", "Efrein Selong", "Operator loader 铲车司机"]
-        ]
-    },
-    {
-        name: "Operator Forklift 叉车司机", employees: [
-            ["8210709008", "Andriawan Diga", "Operator Forklift 叉车司机"]
-        ]
-    },
-    {
-        name: "Welder 焊工", employees: [
-            ["8230511025", "Christian Teng", "Welder 焊工"],
-            ["8250729041", "Andri Rahmat Moha", "Welder 焊工"],
-            ["8250728069", "Rizky Wahyu Ramadhan", "Welder 焊工"],
-            ["8250728068", "Nobertus Ricard Patty", "Welder 焊工"],
-            ["8250721052", "Rahmat Maulana", "Welder 焊工"],
-            ["8241106133", "M. Malik Maulana", "Welder 焊工"]
-        ]
-    },
-    {
-        name: "General Worker 普工", employees: [
-            ["8240706050", "Idris huath", "General Worker 普工"],
-            ["8250721042", "Junior Rivaldo Yunga", "General Worker 普工"],
-            ["8250726057", "Aji Anasir Kurnia Wahyudi", "General Worker 普工"],
-            ["8230701103", "Rizki Musa", "General Worker 普工"],
-            ["8250327026", "Ruhut Adario Sudianto Pasaribu", "General Worker 普工"],
-            ["8260108087", "Ahmad Rusli", "General Worker 普工"],
-            ["8260108089", "Muhamad Edwin Din", "General Worker 普工"],
-            ["8260915070", "Ramdun", "General Worker 普工"]
-        ]
-    }
-];
-
-// DATA SHIFT C
-const initialGroupsC = [
-    /*
-    { name: "Wakil Foreman General Worker", employees: [
-        ["8210715001", "Bahtiar Umasangaji", "Wakil Foreman General Worker"]
-    ] },
-     */
-    {
-        name: "Operator DT 10 Bola", employees: [
-            ["8230726031", "Rizal K. Akuba", "Operator DT 10 Bola 后八轮 司机"]
-        ]
-    },
-    {
-        name: "Operator loader 铲车司机", employees: [
-            ["8250711083", "Kadir Yehelissa", "Operator loader 铲车司机"],
-            ["8230705032", "Abdul Haer Wali", "Operator loader 铲车司机"],
-            ["8230522003", "Ade Hasim", "Operator loader 铲车司机"],
-            ["8230723043", "Suyanto Ubwarin", "Operator loader 铲车司机"],
-            ["8240609020", "Yuyun Naipon", "Operator loader 铲车司机"],
-            ["8230115011", "Muthalib Umasugi", "Operator loader 铲车司机"],
-            ["8230115018", "La Hadiana", "Operator loader 铲车司机"]
-        ]
-    },
-    {
-        name: "Operator Forklift 叉车司机", employees: [
-            ["8230420027", "Azwan", "Operator Forklift 叉车司机"]
-        ]
-    },
-    {
-        name: "Welder 焊工", employees: [
-            ["8250721045", "Farhan", "Welder 焊工"],
-            ["8250809116", "Raisya Aswad", "Welder 焊工"],
-            ["8251127045", "Isra", "Welder 焊工"],
-            ["8240228077", "Fajrin Dwi", "Welder 焊工"],
-            ["8260317018", "Fajri Ramadhan Abdul Kadir Bangi", "Welder 焊工"],
-            ["8250322008", "Jufar", "Welder 焊工"],
-            ["8251103085", "Muh. Zubair", "Welder 焊工"],
-            ["8250728071", "Yoel Gaspar Latupeirissa", "Welder 焊工"]
-        ]
-    },
-    {
-        name: "General Worker 普工", employees: [
-            ["8250726060", "La Daswan", "General Worker 普工"],
-            ["8250726062", "Sukemi Said", "General Worker 普工"],
-            ["8240706051", "Kamarudin", "General Worker 普工"],
-            ["8241021030", "Chairil Farhan Bakri", "General Worker 普工"],
-            ["8240708154", "Rahmat Bunelo", "General Worker 普工"],
-            ["8231007078", "Fauzi Makatita", "General Worker 普工"],
-            ["8260915062", "Ajrin Lumbessy", "General Worker 普工"],
-            ["8260915063", "Alfikar Yanto", "General Worker 普工"]
-        ]
-    }
-];
-
-// DATA NONSHIFT SIANG
-const initialGroupsNonShiftSiang = [
-    {
-        name: "Translator 翻译", employees: [
-            ["6240530016", "Sudiman", "Translator 翻译"]
-        ]
-    },
-    {
-        name: "Wakil Foreman Welder", employees: [
-            ["8230108027", "La Sadula", "Wakil Foreman Welder"]
-        ]
-    },
-    {
-        name: "Foreman Operator Mixer Truck", employees: [
-            ["8190221001", "Barto Gorahe", "Foreman Operator Mixer Truck"],
-            ["8220114037", "Heskiel Adinus", "Wakil Foreman Operator Mixer Truck"]
-        ]
-    },
-    {
-        name: "Operator DT 10 Bola", employees: [
-            ["8220124042", "Doddy Novianto Watung", "Operator DT 10 Bola 后八轮 司机"]
-        ]
-    },
-    {
-        name: "Operator loader 铲车司机", employees: [
-            ["8250711084", "Muh Alam Adnan", "Operator loader 铲车司机"],
-            ["8230416015", "Riwancen Carolus Simbolon", "Operator loader 铲车司机"]
-        ]
-    },
-    {
-        name: "Operator Excavator", employees: [
-            ["8230612008", "Muhlar", "Operator Excavator"],
-            ["8231029042", "Nur Rahmad", "Operator Excavator"]
-        ]
-    },
-    {
-        name: "Welder 焊工", employees: [
-            ["8250809114", "Edi Tomia", "Welder 焊工"],
-            ["8250721051", "Mursil Ali", "Welder 焊工"],
-            ["8241126098", "Mohammad Senol", "Welder 焊工"]
-        ]
-    },
-    {
-        name: "General Worker 普工", employees: [
-            ["8251006068", "M. Syahdan", "General Worker 普工"]
-        ]
-    },
-    {
-        name: "Junior Safety Industri", employees: [
-            ["8231001019", "Haryono Sangaji", "Junior Safety Industri"]
-        ]
-    }
-];
-
-// DATA NONSHIFT MALAM
-const initialGroupsNonShiftMalam = [
-    {
-        name: "Wakil Foreman Translator 翻译副班长", employees: [
-            ["6230701022", "Ngui Se Khim", "Wakil Foreman Translator 翻译副班长"]
-        ]
-    },
-    /*
-    { name: "Foreman Operator Mixer Truck", employees: [
-        ["8190221001", "Barto Gorahe", "Foreman Operator Mixer Truck"],
-        ["8220114037", "Heskiel Adinus", "Wakil Foreman Operator Mixer Truck"]
-    ] },
-     */
-    {
-        name: "Operator loader 铲车司机", employees: [
-            ["8230828020", "La Ode Gito", "Operator loader 铲车司机"]
-        ]
-    },
-    {
-        name: "Junior Safety Industri", employees: [
-            ["8240301002", "Rafdinal Kakiyay", "Junior Safety Industri"]
-        ]
-    }
-];
-
-
+function $(id) {
+    return document.getElementById(id);
+}
 async function exportKeteranganPNG(button) {
     const source = button?.closest('.keteranganKehadiran');
 
@@ -352,91 +110,147 @@ async function exportKeteranganPNG(button) {
     }
 }
 
-// Gabungkan roster terbaru Shift A, B, dan C, dengan penanda shift pada setiap karyawan.
-const initialGroups = initialGroupsA.map(group => ({
-    name: group.name,
-    employees: group.employees.map(employee => [...employee, "A"])
-}));
-initialGroupsB.forEach(group => {
-    let target = initialGroups.find(existing => existing.name === group.name);
-    if (!target) {
-        target = { name: group.name, employees: [] };
-        initialGroups.push(target);
-    }
-    target.employees.push(...group.employees.map(employee => [...employee, "B"]));
-});
-initialGroupsC.forEach(group => {
-    let target = initialGroups.find(existing => existing.name === group.name);
-    if (!target) {
-        target = { name: group.name, employees: [] };
-        initialGroups.push(target);
-    }
-    target.employees.push(...group.employees.map(employee => [...employee, "C"]));
-});
-const initialShiftById = new Map(
-    initialGroups.flatMap(group => group.employees.map(employee => [String(employee[0]), employee[3]]))
-);
+
+// ================================================================
+// DATA KARYAWAN DARI DATABASE SQLITE MELALUI EXPRESS API
+// ================================================================
 
 function loadJSON(storageKey, fallback) {
-    try { return JSON.parse(localStorage.getItem(storageKey)) || fallback; }
-    catch (_) { return fallback; }
+    try {
+        return JSON.parse(localStorage.getItem(storageKey)) || fallback;
+    } catch (_) {
+        return fallback;
+    }
 }
-let nonShiftGroupsSiang = loadJSON("absensi-nonshift-siang-v1", initialGroupsNonShiftSiang);
-let nonShiftGroupsMalam = loadJSON("absensi-nonshift-malam-v1", initialGroupsNonShiftMalam);
-let storedGroups = loadJSON("absensi-roster-v1", null);
+
+// Data karyawan akan diambil dari database.
+let groups = [];
+let nonShiftGroupsSiang = [];
+let nonShiftGroupsMalam = [];
+
+// Data absensi lama tetap dipertahankan.
 let attendance = loadJSON("absensi-data-v1", {});
 
-// Gabungkan roster lama dengan roster awal agar karyawan Shift B (dan C) yang belum
-// pernah tersimpan di localStorage tetap tampil setelah berpindah shift.
-function mergeRoster(stored) {
-    const storedEmployees = new Map();
-    if (Array.isArray(stored)) {
-        stored.forEach(group => {
-            if (!group || !Array.isArray(group.employees)) return;
-            group.employees.forEach(employee => {
-                if (employee) storedEmployees.set(String(employee[0]), employee);
-            });
-        });
-    }
-
-    const merged = initialGroups.map(group => ({
-        name: group.name,
-        employees: group.employees.map(initialEmployee => {
-            const id = String(initialEmployee[0]);
-            const saved = storedEmployees.get(id);
-            if (!saved) return [...initialEmployee];
-
-            const savedShift = String(saved[3] || "").trim().toUpperCase();
-            const shift = ["A", "B", "C"].includes(savedShift)
-                ? savedShift
-                : (initialShiftById.get(id) || "A");
-            return [saved[0] ?? initialEmployee[0], saved[1] ?? initialEmployee[1], saved[2] ?? initialEmployee[2], shift];
-        })
-    }));
-
-    if (Array.isArray(stored)) {
-        stored.forEach(group => {
-            if (!group || !Array.isArray(group.employees)) return;
-            group.employees.forEach(employee => {
-                if (!employee || initialShiftById.has(String(employee[0]))) return;
-                let target = merged.find(item => item.name.toLowerCase() === String(group.name || "").toLowerCase());
-                if (!target) {
-                    target = { name: group.name || "Karyawan Baru", employees: [] };
-                    merged.push(target);
-                }
-                const shift = ["A", "B", "C"].includes(String(employee[3] || "").trim().toUpperCase())
-                    ? String(employee[3]).trim().toUpperCase()
-                    : "A";
-                target.employees.push([employee[0], employee[1], employee[2] || "—", shift]);
-            });
-        });
-    }
-    return merged;
+if (!attendance || typeof attendance !== "object" || Array.isArray(attendance)) {
+    attendance = {};
 }
 
-let groups = Array.isArray(storedGroups) ? mergeRoster(storedGroups) : initialGroups;
-if (!attendance || typeof attendance !== "object" || Array.isArray(attendance)) attendance = {};
-const $ = id => document.getElementById(id);
+// Mengelompokkan data karyawan berdasarkan jabatan.
+function kelompokkanKaryawan(daftar) {
+    const hasil = [];
+
+    daftar.forEach(employee => {
+        const namaKelompok = employee.jabatan || "Karyawan Baru";
+
+        let group = hasil.find(item => item.name === namaKelompok);
+
+        if (!group) {
+            group = {
+                name: namaKelompok,
+                employees: []
+            };
+            hasil.push(group);
+        }
+
+        if (employee.jenisKerja === "SHIFT") {
+            group.employees.push([
+                employee.id,
+                employee.nama,
+                employee.jabatan,
+                employee.shift || "A"
+            ]);
+        } else {
+            group.employees.push([
+                employee.id,
+                employee.nama,
+                employee.jabatan
+            ]);
+        }
+    });
+
+    return hasil;
+}
+
+// Mengambil data karyawan dari API.
+
+
+async function loadKaryawanFromDatabase() {
+    try {
+        const response = await fetch("/api/karyawan");
+
+        if (!response.ok) {
+            throw new Error(`HTTP Error: ${response.status}`);
+        }
+
+        const hasil = await response.json();
+
+        if (!hasil.success || !hasil.data) {
+            throw new Error("Data API tidak valid.");
+        }
+
+        const data = hasil.data;
+
+        // Mengubah kelompok API menjadi format
+        // yang digunakan oleh script absensi lama.
+        function konversiKelompok(daftarKelompok, kodeShift = null) {
+            return (daftarKelompok || []).map(kelompok => ({
+                name: kelompok.name,
+                employees: (kelompok.employees || []).map(karyawan => {
+                    const dataKaryawan = [...karyawan];
+
+                    if (kodeShift) {
+                        dataKaryawan.push(kodeShift);
+                    }
+
+                    return dataKaryawan;
+                })
+            }));
+        }
+
+        // DATA SHIFT
+        groups = [
+            ...konversiKelompok(data.shiftA, "A"),
+            ...konversiKelompok(data.shiftB, "B"),
+            ...konversiKelompok(data.shiftC, "C")
+        ];
+
+        // DATA NONSHIFT
+        nonShiftGroupsSiang = konversiKelompok(
+            data.nonShiftSiang
+        );
+
+        nonShiftGroupsMalam = konversiKelompok(
+            data.nonShiftMalam
+        );
+
+        // Hitung jumlah seluruh karyawan di dalam kelompok
+        const hitungKaryawan = daftar =>
+            (daftar || []).reduce(
+                (total, kelompok) =>
+                    total + (kelompok.employees || []).length,
+                0
+            );
+
+        const total =
+            hitungKaryawan(data.shiftA) +
+            hitungKaryawan(data.shiftB) +
+            hitungKaryawan(data.shiftC) +
+            hitungKaryawan(data.nonShiftSiang) +
+            hitungKaryawan(data.nonShiftMalam);
+
+        console.log("TOTAL KARYAWAN:", total);
+        console.log("DATA SHIFT:", groups);
+        console.log("DATA NONSHIFT SIANG:", nonShiftGroupsSiang);
+        console.log("DATA NONSHIFT MALAM:", nonShiftGroupsMalam);
+
+        initializeCurrentStartDate();
+        render();
+
+    } catch (error) {
+        console.error("GAGAL MEMUAT DATA:", error);
+        alert("Gagal memuat data karyawan: " + error.message);
+    }
+}
 
 // Empat kolom karyawan: [ID, NAMA, JABATAN, SHIFT].
 // Karyawan lama yang belum memiliki kolom shift otomatis dianggap Shift A.
@@ -1292,5 +1106,4 @@ $("export").onclick = () => {
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 0);
 };
-initializeCurrentStartDate();
-render();
+loadKaryawanFromDatabase();

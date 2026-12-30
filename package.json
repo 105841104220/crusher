@@ -1,0 +1,33 @@
+{
+  "name": "crusher",
+  "version": "1.0.0",
+  "description": "Absensi berbasis web sederhana untuk mencatat kehadiran siswa dengan tampilan antarmuka yang mudah digunakan.",
+  "main": "script.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node index.js",
+    "dev": "nodemon index.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/105841104220/crusher.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/105841104220/crusher/issues"
+  },
+  "homepage": "https://github.com/105841104220/crusher#readme",
+  "devDependencies": {
+    "nodemon": "^3.1.15"
+  },
+  "dependencies": {
+    "@prisma/adapter-better-sqlite3": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "better-sqlite3": "^13.2.0",
+    "express": "^5.3.0",
+    "prisma": "^7.10.1"
+  }
+}
