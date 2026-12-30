@@ -2002,6 +2002,206 @@ $("archiveEmployee").onclick = async () => {
 };
 
 
+// ==========================================
+// PINDAHKAN KARYAWAN
+// ==========================================
+
+const modalPindahkanKaryawan = $("modalPindahkanKaryawan");
+const formPindahkanKaryawan = $("formPindahkanKaryawan");
+const idPindahkanKaryawan = $("idPindahkanKaryawan");
+const kelompokTujuanKaryawan = $("kelompokTujuanKaryawan");
+
+const infoKaryawanPindahkan = $("infoKaryawanPindahkan");
+const statusCariKaryawan = $("statusCariKaryawan");
+
+let dataKaryawanPindahkan = null;
+let timerCariKaryawan = null;
+
+// ==========================================
+// CARI DATA KARYAWAN BERDASARKAN ID
+// ==========================================
+async function cariKaryawanUntukDipindahkan() {
+    const id = idPindahkanKaryawan.value.trim();
+
+    dataKaryawanPindahkan = null;
+    infoKaryawanPindahkan.classList.add("hidden");
+
+    kelompokTujuanKaryawan.disabled = true;
+
+    if (!id) {
+        statusCariKaryawan.classList.add("hidden");
+        return;
+    }
+
+    statusCariKaryawan.classList.remove("hidden");
+    statusCariKaryawan.className =
+        "text-xs font-semibold text-sky-600";
+    statusCariKaryawan.textContent = "Mencari data karyawan...";
+
+    try {
+        const response = await fetch(
+            `/api/karyawan/cari/${encodeURIComponent(id)}`
+        );
+
+        const hasil = await response.json();
+
+        if (!response.ok || !hasil.success) {
+            throw new Error(
+                hasil.message || "Karyawan tidak ditemukan."
+            );
+        }
+
+        dataKaryawanPindahkan = hasil.data;
+
+        $("infoIdPindahkan").textContent = hasil.data.id;
+        $("infoNamaPindahkan").textContent = hasil.data.nama;
+        $("infoJabatanPindahkan").textContent = hasil.data.jabatan;
+        $("infoKelompokPindahkan").textContent = hasil.data.kelompok;
+
+        infoKaryawanPindahkan.classList.remove("hidden");
+
+        statusCariKaryawan.className =
+            "text-xs font-semibold text-emerald-600";
+        statusCariKaryawan.textContent =
+            "✓ Identitas karyawan berhasil ditemukan.";
+
+        kelompokTujuanKaryawan.disabled = false;
+
+        // Jangan izinkan kelompok yang sama dipilih.
+        Array.from(kelompokTujuanKaryawan.options).forEach(option => {
+            option.disabled =
+                option.value === hasil.data.kelompok;
+        });
+
+    } catch (error) {
+        dataKaryawanPindahkan = null;
+
+        statusCariKaryawan.className =
+            "text-xs font-semibold text-red-600";
+        statusCariKaryawan.textContent =
+            "✕ " + error.message;
+
+        kelompokTujuanKaryawan.disabled = true;
+    }
+}
+
+// Pencarian otomatis setelah ID berhenti diketik.
+idPindahkanKaryawan.addEventListener("input", () => {
+    clearTimeout(timerCariKaryawan);
+
+    dataKaryawanPindahkan = null;
+    infoKaryawanPindahkan.classList.add("hidden");
+    kelompokTujuanKaryawan.disabled = true;
+
+    timerCariKaryawan = setTimeout(() => {
+        cariKaryawanUntukDipindahkan();
+    }, 500);
+});
+
+function bukaModalPindahkanKaryawan() {
+    formPindahkanKaryawan.reset();
+
+    modalPindahkanKaryawan.classList.remove("hidden");
+    modalPindahkanKaryawan.classList.add("flex");
+
+    idPindahkanKaryawan.focus();
+}
+
+function tutupModalPindahkanKaryawan() {
+    modalPindahkanKaryawan.classList.add("hidden");
+    modalPindahkanKaryawan.classList.remove("flex");
+
+    formPindahkanKaryawan.reset();
+}
+
+// Tombol buka modal
+$("moveEmployee").addEventListener("click", bukaModalPindahkanKaryawan);
+
+// Tombol tutup dan batal
+$("tutupModalPindahkan").addEventListener(
+    "click",
+    tutupModalPindahkanKaryawan
+);
+
+$("batalPindahkanKaryawan").addEventListener(
+    "click",
+    tutupModalPindahkanKaryawan
+);
+
+// Proses pemindahan
+formPindahkanKaryawan.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const id = idPindahkanKaryawan.value.trim();
+    const kelompok = kelompokTujuanKaryawan.value;
+
+    // Pastikan ID sudah berhasil ditemukan.
+    if (
+        !dataKaryawanPindahkan ||
+        String(dataKaryawanPindahkan.id) !== id
+    ) {
+        alert("Silakan masukkan ID karyawan yang valid dan tunggu sampai data ditemukan.");
+        return;
+    }
+
+    // Pastikan kelompok tujuan dipilih.
+    if (!kelompok) {
+        alert("Silakan pilih kelompok tujuan.");
+        return;
+    }
+
+    // Pastikan kelompok tujuan berbeda dari kelompok saat ini.
+    if (kelompok === dataKaryawanPindahkan.kelompok) {
+        alert("Karyawan sudah berada di kelompok tersebut.");
+        return;
+    }
+
+    try {
+        button.disabled = true;
+        button.textContent = "Memindahkan...";
+
+        const response = await fetch(
+            `/api/karyawan/${encodeURIComponent(id)}/pindahkan`,
+            {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ kelompok })
+            }
+        );
+
+        const hasil = await response.json();
+
+        if (!response.ok || !hasil.success) {
+            throw new Error(
+                hasil.message || "Gagal memindahkan karyawan."
+            );
+        }
+
+        alert(
+            `Karyawan berhasil dipindahkan!\n\n` +
+            `ID: ${hasil.data.id}\n` +
+            `Nama: ${hasil.data.nama}\n` +
+            `Kelompok baru: ${hasil.data.kelompok}\n\n` +
+            `Riwayat absensi tetap tersimpan.`
+        );
+
+        tutupModalPindahkanKaryawan();
+
+        // Muat ulang daftar karyawan dari database.
+        await loadKaryawanFromDatabase();
+
+    } catch (error) {
+        console.error("GAGAL MEMINDAHKAN KARYAWAN:", error);
+        alert("Gagal memindahkan karyawan: " + error.message);
+
+    } finally {
+        button.disabled = false;
+        button.textContent = "🔄 Pindahkan";
+    }
+});
+
 // ------------------------------------------------
 // MENAMPILKAN DETAIL DAN RIWAYAT ABSENSI
 // ------------------------------------------------
@@ -2507,6 +2707,8 @@ function inisialisasiModalReset() {
         }
     });
 }
+
+
 
 // Jalankan setelah seluruh elemen HTML tersedia.
 if (document.readyState === "loading") {

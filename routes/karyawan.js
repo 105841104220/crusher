@@ -64,6 +64,48 @@ function kelompokkanKaryawan(data, kelompok, jenisKerja) {
     return Object.values(hasil);
 }
 
+// ==========================================
+// CARI KARYAWAN BERDASARKAN ID
+// ==========================================
+router.get("/cari/:id", async (req, res) => {
+    try {
+        const id = String(req.params.id).trim();
+
+        const karyawan = await prisma.employee.findFirst({
+            where: {
+                id: id,
+                aktif: true
+            },
+            select: {
+                id: true,
+                nama: true,
+                jabatan: true,
+                kelompok: true
+            }
+        });
+
+        if (!karyawan) {
+            return res.status(404).json({
+                success: false,
+                message: "Karyawan tidak ditemukan atau sudah tidak aktif."
+            });
+        }
+
+        res.json({
+            success: true,
+            data: karyawan
+        });
+
+    } catch (error) {
+        console.error("Gagal mencari karyawan:", error);
+
+        res.status(500).json({
+            success: false,
+            message: "Terjadi kesalahan saat mencari karyawan."
+        });
+    }
+});
+
 // =====================================================
 // GET: MENAMPILKAN SEMUA KARYAWAN
 // =====================================================
@@ -238,6 +280,78 @@ router.put("/:id", async (req, res) => {
         });
     }
 });
+
+router.put("/:id/pindahkan", async (req, res) => {
+    try {
+        const id = String(req.params.id).trim();
+        const kelompokBaru = String(req.body.kelompok || "")
+            .trim()
+            .toUpperCase();
+
+        if (!kelompokBaru) {
+            return res.status(400).json({
+                success: false,
+                message: "Kelompok tujuan wajib dipilih."
+            });
+        }
+
+        if (!kelompokValid.includes(kelompokBaru)) {
+            return res.status(400).json({
+                success: false,
+                message: "Kelompok tujuan tidak valid."
+            });
+        }
+
+        const karyawanLama = await prisma.employee.findUnique({
+            where: { id }
+        });
+
+        if (!karyawanLama || !karyawanLama.aktif) {
+            return res.status(404).json({
+                success: false,
+                message: "Karyawan aktif tidak ditemukan."
+            });
+        }
+
+        if (karyawanLama.kelompok === kelompokBaru) {
+            return res.status(400).json({
+                success: false,
+                message: "Karyawan sudah berada di kelompok tersebut."
+            });
+        }
+
+        const karyawan = await prisma.employee.update({
+            where: { id },
+            data: {
+                kelompok: kelompokBaru,
+                jenisKerja: tentukanJenisKerja(kelompokBaru),
+                shift: tentukanShift(kelompokBaru)
+            }
+        });
+
+        res.json({
+            success: true,
+            message: "Karyawan berhasil dipindahkan. Riwayat absensi tetap dipertahankan.",
+            data: karyawan
+        });
+
+    } catch (error) {
+        console.error("Gagal memindahkan karyawan:", error);
+
+        if (error.code === "P2025") {
+            return res.status(404).json({
+                success: false,
+                message: "Karyawan tidak ditemukan."
+            });
+        }
+
+        res.status(500).json({
+            success: false,
+            message: "Gagal memindahkan karyawan."
+        });
+    }
+});
+
 
 // =====================================================
 // DELETE: HAPUS KARYAWAN
