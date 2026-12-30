@@ -389,15 +389,18 @@ function initializeCurrentStartDate() {
 function key(emp, d) { return [emp, dateKey(d), "SHIFT"].join("|"); }
 function remarkKey(emp, d) { return [emp, dateKey(d), "KETERANGAN"].join("|"); }
 function shiftRemark(employeeKey, employee, date) {
-    return attendance[remarkKey(employeeKey, date)]
+    const employeeId = String(employee[0]);
+
+    return attendance[remarkKey(employeeId, date)]
+        || attendance[key(employeeId, date)]
+        || attendance[remarkKey(employeeKey, date)]
         || attendance[key(employeeKey, date)]
-        || attendance[remarkKey(String(employee[0]), date)]
-        || attendance[key(String(employee[0]), date)]
         || "";
 }
 // ================================================================
 // MEMUAT DATA ABSENSI DARI DATABASE SQLITE
 // ================================================================
+
 async function loadAttendanceFromDatabase() {
     try {
         const dates = dateList();
@@ -417,47 +420,52 @@ async function loadAttendanceFromDatabase() {
             throw new Error(hasil.message || "Gagal mengambil absensi.");
         }
 
-        // Bersihkan data database pada rentang tanggal yang sedang ditampilkan
-        // agar perubahan atau penghapusan di database ikut tercermin.
+        // Bersihkan data absensi sementara untuk tanggal aktif.
         const tanggalAktif = new Set(dates.map(dateKey));
 
-        Object.keys(attendance).forEach(k => {
-            const bagian = k.split("|");
+        Object.keys(attendance).forEach(key => {
+            const bagian = key.split("|");
 
-            if (bagian.length === 3 && tanggalAktif.has(bagian[1])) {
-                const employeeId = bagian[0];
+            if (bagian.length !== 3) return;
 
-                const ditemukan =
-                    groups.some(g => g.employees.some(e => String(e[0]) === employeeId)) ||
-                    nonShiftGroupsSiang.some(g => g.employees.some(e => String(e[0]) === employeeId)) ||
-                    nonShiftGroupsMalam.some(g => g.employees.some(e => String(e[0]) === employeeId));
+            const tanggal = bagian[1];
 
-                if (ditemukan) delete attendance[k];
-            }
+            if (!tanggalAktif.has(tanggal)) return;
+
+            delete attendance[key];
         });
 
-        // Cocokkan ID database dengan roster aktif.
+        // Muat ulang data dari SQLite.
         hasil.data.forEach(item => {
             const employeeId = String(item.employeeId);
             const tanggal = item.tanggal;
             const status = item.status;
 
-            // SHIFT: tampilan lama memakai indeks group-employee.
-            groups.forEach((group, gi) => {
-                group.employees.forEach((employee, ei) => {
-                    if (String(employee[0]) === employeeId) {
-                        const employeeKey = `${gi}-${ei}`;
-                        attendance[remarkKey(employeeKey, new Date(tanggal + "T12:00:00Z"))] = status;
-                    }
-                });
-            });
+            // SHIFT A, B, dan C
+            const employeeShiftExists = groups.some(group =>
+                group.employees.some(employee =>
+                    String(employee[0]) === employeeId
+                )
+            );
+
+            if (employeeShiftExists) {
+                const tanggalAbsensi = new Date(tanggal + "T12:00:00Z");
+
+                attendance[
+                    remarkKey(employeeId, tanggalAbsensi)
+                ] = status;
+            }
 
             // NONSHIFT SIANG
             nonShiftGroupsSiang.forEach(group => {
                 group.employees.forEach(employee => {
                     if (String(employee[0]) === employeeId) {
-                        const employeeKey = `NONSHIFT_NONSHIFT SIANG_${employee[0]}`;
-                        attendance[`${employeeKey}|${tanggal}|KETERANGAN`] = status;
+                        const employeeKey =
+                            `NONSHIFT_NONSHIFT SIANG_${employee[0]}`;
+
+                        attendance[
+                            `${employeeKey}|${tanggal}|KETERANGAN`
+                        ] = status;
                     }
                 });
             });
@@ -466,104 +474,31 @@ async function loadAttendanceFromDatabase() {
             nonShiftGroupsMalam.forEach(group => {
                 group.employees.forEach(employee => {
                     if (String(employee[0]) === employeeId) {
-                        const employeeKey = `NONSHIFT_NONSHIFT MALAM_${employee[0]}`;
-                        attendance[`${employeeKey}|${tanggal}|KETERANGAN`] = status;
+                        const employeeKey =
+                            `NONSHIFT_NONSHIFT MALAM_${employee[0]}`;
+
+                        attendance[
+                            `${employeeKey}|${tanggal}|KETERANGAN`
+                        ] = status;
                     }
                 });
             });
         });
 
-        save();
-        console.log("ABSENSI BERHASIL DIMUAT DARI SQLITE:", hasil.total);
+        console.log(
+            "ABSENSI BERHASIL DIMUAT DARI SQLITE:",
+            hasil.total
+        );
 
     } catch (error) {
         console.error("GAGAL MEMUAT ABSENSI SQLITE:", error);
+        throw error;
     }
 }
+
 // ================================================================
 // MENYIMPAN ABSENSI KE DATABASE SQLITE
 // ================================================================
-async function saveAttendanceToDatabase() {
-    const button = $("saveAttendance");
-
-    try {
-        button.disabled = true;
-        button.textContent = "⏳ MENYIMPAN...";
-
-        const dates = dateList();
-        const data = [];
-
-        // Mengambil data Shift yang sedang ditampilkan.
-        visibleGroups().forEach(group => {
-            group.employees.forEach(employee => {
-                const employeeIndex = groups[group.gi].employees.indexOf(employee);
-                const employeeKey = `${group.gi}-${employeeIndex}`;
-
-                dates.forEach((date, dateIndex) => {
-                    if (defaultShift(dateIndex) === "OFF") return;
-
-                    data.push({
-                        employeeId: String(employee[0]),
-                        tanggal: dateKey(date),
-                        status: shiftRemark(employeeKey, employee, date)
-                    });
-                });
-            });
-        });
-
-        // Mengambil data Nonshift yang sedang ditampilkan.
-        const isNight = $("nonShiftPeriod").value === "MALAM";
-        const periodLabel = isNight ? "NONSHIFT MALAM" : "NONSHIFT SIANG";
-        const roster = isNight ? nonShiftGroupsMalam : nonShiftGroupsSiang;
-
-        roster.forEach(group => {
-            group.employees.forEach(employee => {
-                const employeeKey = `NONSHIFT_${periodLabel}_${employee[0]}`;
-
-                dates.forEach(date => {
-                    const entryKey = `${employeeKey}|${dateKey(date)}|KETERANGAN`;
-
-                    data.push({
-                        employeeId: String(employee[0]),
-                        tanggal: dateKey(date),
-                        status: attendance[entryKey] || ""
-                    });
-                });
-            });
-        });
-
-        const response = await fetch("/api/absensi/simpan", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({ data })
-        });
-
-        const hasil = await response.json();
-
-        if (!response.ok || !hasil.success) {
-            throw new Error(hasil.message || "Gagal menyimpan absensi.");
-        }
-
-        alert(
-            "ABSENSI BERHASIL DISIMPAN!\n\n" +
-            `Data tersimpan/diperbarui: ${hasil.tersimpan}\n` +
-            `Data kosong dihapus: ${hasil.dihapus}`
-        );
-
-        await loadAttendanceFromDatabase();
-        render();
-
-    } catch (error) {
-        console.error("GAGAL SIMPAN ABSENSI:", error);
-        alert("Gagal menyimpan absensi: " + error.message);
-
-    } finally {
-        button.disabled = false;
-        button.textContent = "💾 Simpan Absensi";
-    }
-}
 
 
 // ================================================================
@@ -912,14 +847,18 @@ function updateRemarkStats(dates) {
         group.employees.forEach(employee => {
             const employeeIndex = groups[group.gi].employees.indexOf(employee);
             const employeeKey = `${group.gi}-${employeeIndex}`;
+
             dates.forEach((date, dateIndex) => {
                 if (defaultShift(dateIndex) === "OFF") return;
+
                 countRemark(shiftRemark(employeeKey, employee, date));
             });
         });
     });
-    document.querySelectorAll("#nonShiftTbody .remark-select")
-        .forEach(select => countRemark(select.value));
+
+    document.querySelectorAll("#nonShiftTbody .remark-select").forEach(select => {
+        countRemark(select.value);
+    });
 
     $("hadirCount").textContent = counts.HADIR;
     $("terlambatCount").textContent = counts.TERLAMBAT;
@@ -1647,9 +1586,9 @@ formEditKaryawan.onsubmit = async (event) => {
 };
 
 
- // ================================================================
- // FITUR NONAKTIFKAN KARYAWAN MENGGUNAKAN MODAL
- // ================================================================
+// ================================================================
+// FITUR NONAKTIFKAN KARYAWAN MENGGUNAKAN MODAL
+// ================================================================
 
 const modalHapusKaryawan = $("modalHapusKaryawan");
 const inputCariIdHapus = $("inputCariIdHapus");
@@ -2491,8 +2430,6 @@ $("export").onclick = () => {
 // ================================================================
 // RESET TAMPILAN ABSENSI
 // ================================================================
-
-
 function inisialisasiModalReset() {
     const tombolReset = $("reset");
     const modalReset = $("modalKonfirmasiReset");
@@ -2522,15 +2459,34 @@ function inisialisasiModalReset() {
         modalReset.classList.remove("flex");
     };
 
-    // Lanjutkan reset.
+
     tombolLanjut.onclick = async () => {
         try {
             tombolLanjut.disabled = true;
             tombolLanjut.textContent = "Memproses...";
 
+            // Kosongkan data kehadiran sementara.
+            Object.keys(attendance).forEach(key => {
+                delete attendance[key];
+            });
+
+            // Perbarui localStorage agar data sementara tidak muncul kembali.
+            save();
+
+            // Ambil ulang data absensi yang benar-benar tersimpan di SQLite.
             await loadAttendanceFromDatabase();
 
+            // Perbarui tampilan.
             render();
+
+            // Perbarui statistik kehadiran.
+            updateStats();
+
+            // Perbarui statistik keterangan.
+            updateRemarkStats(dateList());
+
+            // Perbarui daftar karyawan tidak hadir.
+            renderAbsentEmployees(dateList());
 
             modalReset.classList.add("hidden");
             modalReset.classList.remove("flex");
