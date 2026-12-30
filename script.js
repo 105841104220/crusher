@@ -1185,11 +1185,57 @@ $("deleteEmployee").onclick = async () => {
     }
 };
 
+
 $("archiveEmployee").onclick = async () => {
     try {
-        // Ambil riwayat absensi karyawan arsip.
+        // 1. Ambil daftar karyawan yang sudah diarsipkan.
+        const responseArsip = await fetch("/api/karyawan/arsip");
+        const hasilArsip = await responseArsip.json();
+
+        if (!responseArsip.ok || !hasilArsip.success) {
+            alert(hasilArsip.message || "Gagal mengambil data karyawan arsip.");
+            return;
+        }
+
+        const daftarArsip = hasilArsip.data || [];
+
+        if (daftarArsip.length === 0) {
+            alert("Belum ada karyawan yang diarsipkan.");
+            return;
+        }
+
+        // 2. Tampilkan daftar karyawan arsip.
+        const daftarTampil = daftarArsip.map(karyawan =>
+            `ID: ${karyawan.id} | Nama: ${karyawan.nama} | Jabatan: ${karyawan.jabatan}`
+        ).join("\n");
+
+        alert(
+            "DAFTAR KARYAWAN ARSIP\n\n" +
+            daftarTampil
+        );
+
+        // 3. Minta ID karyawan yang ingin diaktifkan kembali.
+        const id = prompt("Masukkan ID karyawan yang ingin diaktifkan kembali:");
+
+        if (id === null || id.trim() === "") {
+            return;
+        }
+
+        // 4. Cari karyawan berdasarkan ID.
+        const target = daftarArsip.find(
+            karyawan =>
+                String(karyawan.id).trim().toLowerCase() ===
+                id.trim().toLowerCase()
+        );
+
+        if (!target) {
+            alert("Karyawan dengan ID tersebut tidak ditemukan dalam arsip.");
+            return;
+        }
+
+        // 5. Ambil riwayat absensi karyawan.
         const responseRiwayat = await fetch(
-            `/api/absensi/karyawan/${encodeURIComponent(id)}`
+            `/api/absensi/karyawan/${encodeURIComponent(target.id)}`
         );
 
         const hasilRiwayat = await responseRiwayat.json();
@@ -1205,7 +1251,7 @@ $("archiveEmployee").onclick = async () => {
             ).join("\n")
             : "Belum ada riwayat absensi.";
 
-        // Tampilkan riwayat sebelum menawarkan aktivasi kembali.
+        // 6. Tampilkan riwayat absensi.
         alert(
             `RIWAYAT ABSENSI KARYAWAN\n\n` +
             `ID: ${target.id}\n` +
@@ -1215,14 +1261,18 @@ $("archiveEmployee").onclick = async () => {
             daftarRiwayat
         );
 
+        // 7. Konfirmasi pengaktifan kembali.
         if (!confirm(
             `Apakah karyawan ini ingin diaktifkan kembali?\n\n` +
             `ID: ${target.id}\n` +
             `Nama: ${target.nama}`
-        )) return;
+        )) {
+            return;
+        }
 
+        // 8. Aktifkan kembali karyawan.
         const responseAktif = await fetch(
-            `/api/karyawan/${encodeURIComponent(id)}/aktif`,
+            `/api/karyawan/${encodeURIComponent(target.id)}/aktif`,
             { method: "PUT" }
         );
 
@@ -1233,8 +1283,8 @@ $("archiveEmployee").onclick = async () => {
             return;
         }
 
+        // 9. Muat ulang data karyawan dan tampilan.
         await loadKaryawanFromDatabase();
-        render();
 
         alert("Karyawan berhasil diaktifkan kembali!");
 
@@ -1243,49 +1293,87 @@ $("archiveEmployee").onclick = async () => {
         alert("Tidak dapat terhubung ke server.");
     }
 };
+// ================================================================
+// EXPORT LAPORAN ABSENSI KE EXCEL
+// Periode tanggal 16 sampai tanggal 15 bulan berikutnya
+// ================================================================
 
-$("exportExcel").onclick = () => {
-    const dates = dateList();
-    const isNonShift = $("attendanceType").value.startsWith("NONSHIFT");
-    const rows = [["NO", "ID", "NAMA", "JABATAN", ...(isNonShift ? [] : ["SHIFT"]), ...dates.map(d => d.toLocaleDateString("id-ID") + " - KETERANGAN")]];
-    let number = 0;
-    const cell = value => `<td>${esc(value)}</td>`;
-    let tableRows = "";
+function aturPeriodeExcelDefault() {
+    const input = $("periodeExcel");
 
-    if (isNonShift) {
-        const periodLabel = $("nonShiftPeriod").value === "MALAM" ? "NONSHIFT MALAM" : "NONSHIFT SIANG";
-        const roster = periodLabel === "NONSHIFT MALAM" ? nonShiftGroupsMalam : nonShiftGroupsSiang;
-        roster.forEach(group => {
-            tableRows += `<tr><th colspan="${4 + dates.length}">${esc(periodLabel)} · ${esc(group.name)}</th></tr>`;
-            group.employees.forEach(employee => {
-                const employeeKey = `NONSHIFT_${periodLabel}_${employee[0]}`;
-                tableRows += `<tr>${[++number, employee[0], employee[1], employee[2], ...dates.map(date => attendance[`${employeeKey}|${dateKey(date)}|KETERANGAN`] || "")].map(cell).join("")}</tr>`;
-            });
-        });
-    } else {
-        visibleGroups().forEach(group => {
-            tableRows += `<tr><th colspan="${5 + dates.length}">${esc(group.name)}</th></tr>`;
-            group.employees.forEach(employee => {
-                const employeeIndex = groups[group.gi].employees.indexOf(employee);
-                const employeeId = `${group.gi}-${employeeIndex}`;
-                tableRows += `<tr>${[++number, employee[0], employee[1], employee[2], employeeShift(employee), ...dates.map((date, dateIndex) => {
-                    const shift = defaultShift(dateIndex);
-                    return shift === "OFF" ? "OFF" : (attendance[remarkKey(employeeId, date)] || "");
-                })].map(cell).join("")}</tr>`;
-            });
-        });
+    if (!input) return;
+
+    const sekarang = new Date();
+
+    // Tanggal 16 ke atas berarti periode berakhir bulan depan.
+    if (sekarang.getDate() >= 16) {
+        sekarang.setMonth(sekarang.getMonth() + 1);
     }
 
-    const html = `<html><head><meta charset="UTF-8"></head><body><table border="1"><thead><tr>${rows[0].map(cell).join("")}</tr></thead><tbody>${tableRows}</tbody></table></body></html>`;
-    const blob = new Blob(["\ufeff", html], { type: "application/vnd.ms-excel;charset=utf-8" });
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
-    link.download = `Absensi-${isNonShift ? $("nonShiftPeriod").value : currentShiftLetter()}-${dateKey(dates[0])}.xls`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(link.href), 0);
-};
+    const tahun = sekarang.getFullYear();
+    const bulan = String(sekarang.getMonth() + 1).padStart(2, "0");
+
+    input.value = `${tahun}-${bulan}`;
+}
+
+$("exportExcel").addEventListener("click", async () => {
+    const tombol = $("exportExcel");
+    const periode = $("periodeExcel").value;
+
+    if (!periode) {
+        alert("Silakan pilih periode laporan terlebih dahulu.");
+        return;
+    }
+
+    try {
+        tombol.disabled = true;
+        tombol.textContent = "Memproses...";
+
+        const response = await fetch(
+            `/api/absensi/export-excel?periode=${encodeURIComponent(periode)}`
+        );
+
+        if (!response.ok) {
+            let pesan = "Gagal mengekspor data absensi.";
+
+            try {
+                const hasil = await response.json();
+                pesan = hasil.message || pesan;
+            } catch (error) {
+                // Gunakan pesan default jika respons bukan JSON.
+            }
+
+            throw new Error(pesan);
+        }
+
+        const file = await response.blob();
+
+        const url = URL.createObjectURL(file);
+        const link = document.createElement("a");
+
+        link.href = url;
+        link.download = `ABSENSI_CRUSHER_LIPE_${periode}.xlsx`;
+
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        URL.revokeObjectURL(url);
+
+        alert("Data absensi berhasil diekspor ke Excel!");
+
+    } catch (error) {
+        console.error("Gagal export Excel:", error);
+        alert(error.message || "Gagal mengunduh file Excel.");
+
+    } finally {
+        tombol.disabled = false;
+        tombol.textContent = "Export Excel";
+    }
+});
+
+// Atur periode awal saat website dibuka.
+aturPeriodeExcelDefault();
 $("exportPdf").onclick = () => {
     if (!window.jspdf?.jsPDF) {
         alert("Fitur export PDF tidak tersedia. Periksa koneksi internet lalu coba lagi.");
