@@ -7,7 +7,8 @@
     <title>CRUSHER LIPE</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
@@ -162,6 +163,7 @@
         }
 
         @media (pointer: fine) {
+
             body,
             body * {
                 cursor: none !important;
@@ -229,6 +231,7 @@
                     opacity: 1;
                     transform: translate(-50%, -50%) scale(.6) rotate(0deg);
                 }
+
                 100% {
                     opacity: 0;
                     transform: translate(-50%, -50%) scale(1.5) rotate(90deg);
@@ -322,7 +325,8 @@
             <div>
                 <p
                     class="mb-2 inline-flex items-center gap-2 rounded-full border border-sky-300/30 bg-sky-400/10 px-4 py-1.5 text-[11px] font-black uppercase tracking-[0.28em] text-sky-200 shadow-[0_8px_24px_rgba(14,165,233,.18)] ring-1 ring-white/10 backdrop-blur-sm">
-                    <span class="h-1.5 w-1.5 rounded-full bg-sky-300 shadow-[0_0_10px_2px_rgba(125,211,252,.75)]"></span>
+                    <span
+                        class="h-1.5 w-1.5 rounded-full bg-sky-300 shadow-[0_0_10px_2px_rgba(125,211,252,.75)]"></span>
                     Manajemen Kepegawaian
                 </p>
                 <h1
@@ -404,6 +408,15 @@
                     <button
                         class="h-10 rounded-xl border border-rose-100 bg-rose-50 px-3.5 text-sm font-bold text-rose-700 transition hover:-translate-y-0.5 hover:border-rose-200 hover:bg-rose-100"
                         id="deleteEmployee">Hapus karyawan</button>
+
+                    <button id="archiveEmployee" type="button"
+                        class="h-10 rounded-xl border border-amber-200 bg-amber-50 px-3.5 text-sm font-bold text-amber-700 shadow-sm transition hover:-translate-y-0.5 hover:border-amber-300 hover:bg-amber-100">
+                        Arsip Karyawan
+                    </button>
+                    <button id="saveAttendance" type="button"
+                        class="h-10 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 text-sm font-black text-emerald-700 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-300 hover:bg-emerald-100">
+                        💾 Simpan Absensi
+                    </button>
                     <div class="mx-1 hidden h-10 w-px bg-slate-200 md:block"></div>
                     <button
                         class="h-10 rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-bold text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:border-slate-300 hover:bg-slate-50"
@@ -487,7 +500,7 @@
                 <div class="flex items-center gap-3">
                     <div
                         class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-500 to-blue-700 text-lg shadow-[0_8px_18px_rgba(37,99,235,.28)] ring-4 ring-sky-50">
-                        </div>
+                    </div>
                     <div>
                         <strong id="tableTitle" class="block text-lg font-black tracking-tight text-slate-900">SHIFT
                             A组</strong>
@@ -517,7 +530,8 @@
                         <table id="attendanceTable"
                             class="min-w-[1300px] border-separate border-spacing-0 overflow-hidden rounded-[18px] bg-white/95 text-center text-xs shadow-[0_10px_24px_rgba(14,165,233,.10),inset_0_1px_0_rgba(255,255,255,.9)] ring-1 ring-sky-200/90 backdrop-blur-xl [&_tbody_tr:nth-child(even)]:bg-sky-50/80 [&_tbody_tr:hover]:bg-sky-100/90">
                             <thead id="thead"
-                                class="sticky top-0 z-30 bg-gradient-to-r from-sky-700 via-sky-500 to-cyan-400 text-white shadow-[0_8px_18px_rgba(14,165,233,.28)] backdrop-blur-xl [&>tr>th]:border-r [&>tr>th]:border-sky-300/60 [&>tr>th]:font-bold [&>tr>th]:tracking-wide"></thead>
+                                class="sticky top-0 z-30 bg-gradient-to-r from-sky-700 via-sky-500 to-cyan-400 text-white shadow-[0_8px_18px_rgba(14,165,233,.28)] backdrop-blur-xl [&>tr>th]:border-r [&>tr>th]:border-sky-300/60 [&>tr>th]:font-bold [&>tr>th]:tracking-wide">
+                            </thead>
                             <tbody id="tbody"></tbody>
                         </table>
                     </div>
@@ -569,7 +583,7 @@
                                 class="absolute left-0 h-px w-1/4 rounded-full bg-gradient-to-l from-indigo-200/50 via-sky-300/70 to-transparent"></span>
                             <h1
                                 class="bg-gradient-to-r from-slate-800 via-sky-700 to-indigo-700 bg-clip-text text-center text-xl font-black uppercase tracking-[0.16em] text-transparent sm:text-2xl">
-                                KETERANGAN KEHADIRAN KARYAWAN CRUSHER LIPE <br/> 员工考勤情况说明萨开碎石线
+                                KETERANGAN KEHADIRAN KARYAWAN CRUSHER LIPE <br /> 员工考勤情况说明萨开碎石线
                             </h1>
                             <span
                                 class="absolute right-0 h-px w-1/4 rounded-full bg-gradient-to-r from-sky-300/70 via-indigo-200/50 to-transparent"></span>
@@ -646,7 +660,7 @@
                         <div class="mt-5 overflow-hidden rounded-2xl border border-rose-200 bg-white">
                             <div class="border-b border-rose-100 px-4 py-3">
                                 <strong class="block text-center text-2xl font-black text-rose-800">KARYAWAN TIDAK
-                                    HADIR <br/> 员工缺勤</strong>
+                                    HADIR <br /> 员工缺勤</strong>
                                 <p class="mt-0.5 text-xs text-rose-700">Daftar otomatis menampilkan karyawan dengan
                                     keterangan selain hadir, termasuk terlambat, izin, sakit, setengah hari, cuti, dan
                                     mangkir.</p>
@@ -673,7 +687,7 @@
         </section>
         <footer class="pb-5 text-center text-xs text-slate-500">Website Absensi Shift · Simpan data secara lokal pada
             perangkat yang digunakan.</footer>
-        
+
         <p class="text-center text-xs text-slate-400">© 2026 Crusher. Seluruh hak cipta dilindungi.</p>
     </main>
     <script src="script.js"></script>

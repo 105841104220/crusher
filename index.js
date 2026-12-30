@@ -16,6 +16,11 @@ app.use(express.static(__dirname));
 const karyawanRoutes = require("./routes/karyawan");
 app.use("/api/karyawan", karyawanRoutes);
 
+// Route API Absensi
+const absensiRoutes = require("./routes/absensi");
+app.use("/api/absensi", absensiRoutes);
+
+
 // Menampilkan halaman utama
 app.get("/", (req, res) => {
     res.sendFile(path.join(__dirname, "index.html"));

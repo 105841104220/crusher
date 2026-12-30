@@ -244,6 +244,11 @@ async function loadKaryawanFromDatabase() {
         console.log("DATA NONSHIFT MALAM:", nonShiftGroupsMalam);
 
         initializeCurrentStartDate();
+
+        // Muat absensi dari database SQLite
+        await loadAttendanceFromDatabase();
+
+        // Tampilkan data karyawan dan absensi
         render();
 
     } catch (error) {
@@ -390,6 +395,178 @@ function shiftRemark(employeeKey, employee, date) {
         || attendance[key(String(employee[0]), date)]
         || "";
 }
+// ================================================================
+// MEMUAT DATA ABSENSI DARI DATABASE SQLITE
+// ================================================================
+async function loadAttendanceFromDatabase() {
+    try {
+        const dates = dateList();
+
+        if (!dates.length) return;
+
+        const mulai = dateKey(dates[0]);
+        const selesai = dateKey(dates[dates.length - 1]);
+
+        const response = await fetch(
+            `/api/absensi?mulai=${encodeURIComponent(mulai)}&selesai=${encodeURIComponent(selesai)}`
+        );
+
+        const hasil = await response.json();
+
+        if (!response.ok || !hasil.success) {
+            throw new Error(hasil.message || "Gagal mengambil absensi.");
+        }
+
+        // Bersihkan data database pada rentang tanggal yang sedang ditampilkan
+        // agar perubahan atau penghapusan di database ikut tercermin.
+        const tanggalAktif = new Set(dates.map(dateKey));
+
+        Object.keys(attendance).forEach(k => {
+            const bagian = k.split("|");
+
+            if (bagian.length === 3 && tanggalAktif.has(bagian[1])) {
+                const employeeId = bagian[0];
+
+                const ditemukan =
+                    groups.some(g => g.employees.some(e => String(e[0]) === employeeId)) ||
+                    nonShiftGroupsSiang.some(g => g.employees.some(e => String(e[0]) === employeeId)) ||
+                    nonShiftGroupsMalam.some(g => g.employees.some(e => String(e[0]) === employeeId));
+
+                if (ditemukan) delete attendance[k];
+            }
+        });
+
+        // Cocokkan ID database dengan roster aktif.
+        hasil.data.forEach(item => {
+            const employeeId = String(item.employeeId);
+            const tanggal = item.tanggal;
+            const status = item.status;
+
+            // SHIFT: tampilan lama memakai indeks group-employee.
+            groups.forEach((group, gi) => {
+                group.employees.forEach((employee, ei) => {
+                    if (String(employee[0]) === employeeId) {
+                        const employeeKey = `${gi}-${ei}`;
+                        attendance[remarkKey(employeeKey, new Date(tanggal + "T12:00:00Z"))] = status;
+                    }
+                });
+            });
+
+            // NONSHIFT SIANG
+            nonShiftGroupsSiang.forEach(group => {
+                group.employees.forEach(employee => {
+                    if (String(employee[0]) === employeeId) {
+                        const employeeKey = `NONSHIFT_NONSHIFT SIANG_${employee[0]}`;
+                        attendance[`${employeeKey}|${tanggal}|KETERANGAN`] = status;
+                    }
+                });
+            });
+
+            // NONSHIFT MALAM
+            nonShiftGroupsMalam.forEach(group => {
+                group.employees.forEach(employee => {
+                    if (String(employee[0]) === employeeId) {
+                        const employeeKey = `NONSHIFT_NONSHIFT MALAM_${employee[0]}`;
+                        attendance[`${employeeKey}|${tanggal}|KETERANGAN`] = status;
+                    }
+                });
+            });
+        });
+
+        save();
+        console.log("ABSENSI BERHASIL DIMUAT DARI SQLITE:", hasil.total);
+
+    } catch (error) {
+        console.error("GAGAL MEMUAT ABSENSI SQLITE:", error);
+    }
+}
+// ================================================================
+// MENYIMPAN ABSENSI KE DATABASE SQLITE
+// ================================================================
+async function saveAttendanceToDatabase() {
+    const button = $("saveAttendance");
+
+    try {
+        button.disabled = true;
+        button.textContent = "⏳ MENYIMPAN...";
+
+        const dates = dateList();
+        const data = [];
+
+        // Mengambil data Shift yang sedang ditampilkan.
+        visibleGroups().forEach(group => {
+            group.employees.forEach(employee => {
+                const employeeIndex = groups[group.gi].employees.indexOf(employee);
+                const employeeKey = `${group.gi}-${employeeIndex}`;
+
+                dates.forEach((date, dateIndex) => {
+                    if (defaultShift(dateIndex) === "OFF") return;
+
+                    data.push({
+                        employeeId: String(employee[0]),
+                        tanggal: dateKey(date),
+                        status: shiftRemark(employeeKey, employee, date)
+                    });
+                });
+            });
+        });
+
+        // Mengambil data Nonshift yang sedang ditampilkan.
+        const isNight = $("nonShiftPeriod").value === "MALAM";
+        const periodLabel = isNight ? "NONSHIFT MALAM" : "NONSHIFT SIANG";
+        const roster = isNight ? nonShiftGroupsMalam : nonShiftGroupsSiang;
+
+        roster.forEach(group => {
+            group.employees.forEach(employee => {
+                const employeeKey = `NONSHIFT_${periodLabel}_${employee[0]}`;
+
+                dates.forEach(date => {
+                    const entryKey = `${employeeKey}|${dateKey(date)}|KETERANGAN`;
+
+                    data.push({
+                        employeeId: String(employee[0]),
+                        tanggal: dateKey(date),
+                        status: attendance[entryKey] || ""
+                    });
+                });
+            });
+        });
+
+        const response = await fetch("/api/absensi/simpan", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ data })
+        });
+
+        const hasil = await response.json();
+
+        if (!response.ok || !hasil.success) {
+            throw new Error(hasil.message || "Gagal menyimpan absensi.");
+        }
+
+        alert(
+            "ABSENSI BERHASIL DISIMPAN!\n\n" +
+            `Data tersimpan/diperbarui: ${hasil.tersimpan}\n` +
+            `Data kosong dihapus: ${hasil.dihapus}`
+        );
+
+        await loadAttendanceFromDatabase();
+        render();
+
+    } catch (error) {
+        console.error("GAGAL SIMPAN ABSENSI:", error);
+        alert("Gagal menyimpan absensi: " + error.message);
+
+    } finally {
+        button.disabled = false;
+        button.textContent = "💾 Simpan Absensi";
+    }
+}
+
+// Hubungkan fungsi dengan tombol HTML.
+$("saveAttendance").addEventListener("click", saveAttendanceToDatabase);
 function defaultShift(dateIndex) {
     const attendanceType = $("attendanceType")?.value || "SHIFT";
     if (attendanceType === "NONSHIFT_SIANG") return "PAGI";
@@ -717,194 +894,356 @@ $("nonShiftPeriod").onchange = () => {
     $("attendanceType").value = $("nonShiftPeriod").value === "MALAM" ? "NONSHIFT_MALAM" : "NONSHIFT_SIANG";
     render();
 };
-$("addEmployee").onclick = () => {
-    const placement = (prompt("Tambahkan ke: Shift A, B, C, Nonshift Siang, atau Nonshift Malam? (A/B/C/SIANG/MALAM)", currentShiftLetter()) || "").trim().toUpperCase();
+
+$("addEmployee").onclick = async () => {
+    // Pilih penempatan karyawan
+    const placement = (
+        prompt(
+            "Tambahkan ke: Shift A, B, C, Nonshift Siang, atau Nonshift Malam? (A/B/C/SIANG/MALAM)",
+            currentShiftLetter()
+        ) || ""
+    ).trim().toUpperCase();
+
     if (!["A", "B", "C", "SIANG", "MALAM"].includes(placement)) {
         alert("Pilihan tidak valid. Masukkan A, B, C, SIANG, atau MALAM.");
         return;
     }
-    const name = prompt("Nama karyawan:");
-    if (!name) return;
-    const id = prompt("ID karyawan:") || "";
-    const job = prompt("Jabatan:") || "—";
-    const groupName = prompt("Nama kelompok (contoh: HD):") || "Karyawan Baru";
 
-    if (placement === "SIANG" || placement === "MALAM") {
-        const roster = placement === "SIANG" ? nonShiftGroupsSiang : nonShiftGroupsMalam;
-        let group = roster.find(item => item.name.toLowerCase() === groupName.toLowerCase());
-        if (!group) {
-            group = { name: groupName, employees: [] };
-            roster.push(group);
+    // Input data karyawan
+    const name = prompt("Nama karyawan:");
+    if (name === null || !name.trim()) return;
+
+    const id = prompt("ID karyawan:");
+    if (id === null || !id.trim()) return;
+
+    const job = prompt("Jabatan:");
+    if (job === null || !job.trim()) return;
+
+    // Konversi penempatan ke kelompok database
+    const kelompokMap = {
+        A: "SHIFT A",
+        B: "SHIFT B",
+        C: "SHIFT C",
+        SIANG: "NONSHIFT SIANG",
+        MALAM: "NONSHIFT MALAM"
+    };
+
+    const dataKaryawan = {
+        id: id.trim(),
+        nama: name.trim(),
+        jabatan: job.trim(),
+        kelompok: kelompokMap[placement]
+    };
+
+    try {
+        const response = await fetch("/api/karyawan", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(dataKaryawan)
+        });
+
+        const hasil = await response.json();
+
+        if (!response.ok || !hasil.success) {
+            alert(hasil.message || "Gagal menambahkan karyawan.");
+            return;
         }
-        group.employees.push([id, name, job]);
-    } else {
-        let group = groups.find(item => item.name.toLowerCase() === groupName.toLowerCase());
-        if (!group) {
-            group = { name: groupName, employees: [] };
-            groups.push(group);
-        }
-        group.employees.push([id, name, job, placement]);
+
+        // Ambil ulang data terbaru dari SQLite
+        await loadKaryawanFromDatabase();
+
+        render();
+
+        alert("Karyawan berhasil ditambahkan ke database SQLite!");
+
+    } catch (error) {
+        console.error("Gagal menambahkan karyawan:", error);
+        alert("Tidak dapat terhubung ke server.");
     }
-    save();
-    render();
 };
-$("editEmployee").onclick = () => {
+
+$("editEmployee").onclick = async () => {
     const id = prompt("Masukkan ID karyawan yang akan diedit:");
     if (id === null || !id.trim()) return;
 
-    const matches = [];
-    groups.forEach((g, gi) => g.employees.forEach((e, ei) => {
-        if (String(e[0]).trim() === id.trim()) matches.push({ gi, ei, employee: e, group: g });
-    }));
-    if (!matches.length) { alert("ID karyawan tidak ditemukan."); return; }
-    if (matches.length > 1) { alert("ID digunakan oleh lebih dari satu karyawan. Pastikan ID unik sebelum mengedit."); return; }
-
-    const target = matches[0];
-    const newName = prompt("Nama karyawan:", target.employee[1]);
-    if (newName === null) return;
-    const newId = prompt("ID karyawan:", target.employee[0]);
-    if (newId === null) return;
-    const newJob = prompt("Jabatan:", target.employee[2]);
-    if (newJob === null) return;
-    let newShift = (prompt("Shift karyawan (A, B, atau C):", employeeShift(target.employee)) || "A").toUpperCase().trim();
-    if (!["A", "B", "C"].includes(newShift)) newShift = "A";
-    const newGroupName = prompt("Nama kelompok:", target.group.name);
-    if (newGroupName === null) return;
-
-    if (!newName.trim()) { alert("Nama karyawan tidak boleh kosong."); return; }
-    if (!newId.trim()) { alert("ID karyawan tidak boleh kosong."); return; }
-
-    target.employee[0] = newId.trim();
-    target.employee[1] = newName.trim();
-    target.employee[2] = newJob.trim() || "—";
-    target.employee[3] = newShift;
-
-    const oldGroupName = target.group.name;
-    const newGroupNameTrimmed = newGroupName.trim() || oldGroupName;
-    if (newGroupNameTrimmed !== oldGroupName) {
-        let targetGroup = groups.find(g => g.name.toLower?.() === newGroupNameTrimmed.toLower?.());
-        if (!targetGroup) {
-            targetGroup = { name: newGroupNameTrimmed, employees: [] };
-            groups.push(targetGroup);
-        }
-        targetGroup.employees.push(target.employee);
-        target.group.employees.splice(target.ei, 1);
-        if (target.group.employees.length === 0) {
-            groups.splice(target.gi, 1);
-        }
-    }
-
-    save();
-    render();
-};
-$("deleteEmployee").onclick = () => {
-    const id = prompt("Masukkan ID karyawan yang akan dihapus:");
-    if (id === null || !id.trim()) return;
     const normalizedId = id.trim();
     const matches = [];
 
-    // Cari karyawan di roster Shift A/B/C.
-    groups.forEach((g, gi) => g.employees.forEach((e, ei) => {
-        if (String(e[0]).trim() === normalizedId) {
-            matches.push({
-                type: "SHIFT",
-                gi,
-                ei,
-                label: `Shift ${employeeShift(e)} · ${e[1]} · Kelompok ${g.name}`
-            });
-        }
-    }));
-
-    // Cari karyawan di roster Nonshift Siang dan Malam.
-    nonShiftGroupsSiang.forEach((g, gi) => g.employees.forEach((e, ei) => {
-        if (String(e[0]).trim() === normalizedId) {
-            matches.push({
-                type: "NONSHIFT_SIANG",
-                gi,
-                ei,
-                label: `Nonshift Siang · ${e[1]} · Kelompok ${g.name}`
-            });
-        }
-    }));
-    nonShiftGroupsMalam.forEach((g, gi) => g.employees.forEach((e, ei) => {
-        if (String(e[0]).trim() === normalizedId) {
-            matches.push({
-                type: "NONSHIFT_MALAM",
-                gi,
-                ei,
-                label: `Nonshift Malam · ${e[1]} · Kelompok ${g.name}`
-            });
-        }
-    }));
-
-    if (!matches.length) { alert("ID karyawan tidak ditemukan."); return; }
-
-    let target = matches[0];
-    if (matches.length > 1) {
-        const options = matches
-            .map((match, index) => `${index + 1}. ${match.label}`)
-            .join("\n");
-        const choice = prompt(
-            `ID ${normalizedId} digunakan di beberapa lokasi.\nPilih karyawan yang akan dihapus:\n${options}\n\nMasukkan nomor pilihan:`
-        );
-        if (choice === null) return;
-        const choiceIndex = Number(choice.trim()) - 1;
-        if (!Number.isInteger(choiceIndex) || choiceIndex < 0 || choiceIndex >= matches.length) {
-            alert("Pilihan lokasi tidak valid.");
-            return;
-        }
-        target = matches[choiceIndex];
-    }
-
-    if (!confirm(`Hapus karyawan ${target.label} dengan ID ${normalizedId} beserta catatan absensinya?`)) return;
-
-    if (target.type === "NONSHIFT_SIANG" || target.type === "NONSHIFT_MALAM") {
-        const isNight = target.type === "NONSHIFT_MALAM";
-        const roster = isNight ? nonShiftGroupsMalam : nonShiftGroupsSiang;
-        const periodLabel = isNight ? "NONSHIFT MALAM" : "NONSHIFT SIANG";
-
-        roster[target.gi].employees.splice(target.ei, 1);
-        if (roster[target.gi].employees.length === 0) roster.splice(target.gi, 1);
-
-        const employeeKeyPrefix = `NONSHIFT_${periodLabel}_${normalizedId}|`;
-        Object.keys(attendance).forEach(entryKey => {
-            if (entryKey.startsWith(employeeKeyPrefix)) delete attendance[entryKey];
-        });
-    } else {
-        const targetGroup = target.gi;
-        const targetEmployee = target.ei;
-        const oldAttendance = attendance;
-        const nextGroups = [];
-        const indexMap = {};
-        let nextGroupIndex = 0;
-
-        groups.forEach((g, gi) => {
-            const removedFromGroup = gi === targetGroup;
-            const remaining = g.employees.length - (removedFromGroup ? 1 : 0);
-            if (remaining > 0) {
-                g.employees.forEach((employee, ei) => {
-                    if (removedFromGroup && ei === targetEmployee) return;
-                    const nextEmployeeIndex = ei - (removedFromGroup && ei > targetEmployee ? 1 : 0);
-                    indexMap[`${gi}-${ei}`] = `${nextGroupIndex}-${nextEmployeeIndex}`;
+    // Cari karyawan Shift A, B, dan C
+    groups.forEach(g => {
+        g.employees.forEach(e => {
+            if (String(e[0]).trim() === normalizedId) {
+                matches.push({
+                    employee: e,
+                    placement: employeeShift(e)
                 });
-                nextGroups.push({ ...g, employees: g.employees.filter((_, ei) => !(removedFromGroup && ei === targetEmployee)) });
-                nextGroupIndex++;
             }
         });
-        groups = nextGroups;
-        attendance = {};
-        Object.entries(oldAttendance).forEach(([entryKey, value]) => {
-            const separator = entryKey.indexOf("|");
-            if (separator < 0) return;
-            const newEmployeeId = indexMap[entryKey.slice(0, separator)];
-            if (newEmployeeId) attendance[`${newEmployeeId}${entryKey.slice(separator)}`] = value;
+    });
+
+    // Cari karyawan Nonshift Siang
+    nonShiftGroupsSiang.forEach(g => {
+        g.employees.forEach(e => {
+            if (String(e[0]).trim() === normalizedId) {
+                matches.push({
+                    employee: e,
+                    placement: "SIANG"
+                });
+            }
         });
+    });
+
+    // Cari karyawan Nonshift Malam
+    nonShiftGroupsMalam.forEach(g => {
+        g.employees.forEach(e => {
+            if (String(e[0]).trim() === normalizedId) {
+                matches.push({
+                    employee: e,
+                    placement: "MALAM"
+                });
+            }
+        });
+    });
+
+    if (matches.length === 0) {
+        alert("ID karyawan tidak ditemukan.");
+        return;
     }
 
-    save();
-    render();
+    if (matches.length > 1) {
+        alert("ID ditemukan lebih dari satu kali. Periksa data karyawan terlebih dahulu.");
+        return;
+    }
+
+    const target = matches[0];
+    const employee = target.employee;
+
+    // Input perubahan data
+    const newName = prompt("Nama karyawan:", employee[1]);
+    if (newName === null) return;
+
+    const newJob = prompt("Jabatan:", employee[2]);
+    if (newJob === null) return;
+
+    const newPlacement = (
+        prompt(
+            "Penempatan (A/B/C/SIANG/MALAM):",
+            target.placement
+        ) || ""
+    ).trim().toUpperCase();
+
+    if (!["A", "B", "C", "SIANG", "MALAM"].includes(newPlacement)) {
+        alert("Penempatan tidak valid.");
+        return;
+    }
+
+    if (!newName.trim() || !newJob.trim()) {
+        alert("Nama dan jabatan wajib diisi.");
+        return;
+    }
+
+    // Konversi penempatan ke kelompok database
+    const kelompokMap = {
+        A: "SHIFT A",
+        B: "SHIFT B",
+        C: "SHIFT C",
+        SIANG: "NONSHIFT SIANG",
+        MALAM: "NONSHIFT MALAM"
+    };
+
+    const dataUpdate = {
+        nama: newName.trim(),
+        jabatan: newJob.trim(),
+        kelompok: kelompokMap[newPlacement]
+    };
+
+    try {
+        const response = await fetch(
+            `/api/karyawan/${encodeURIComponent(normalizedId)}`,
+            {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(dataUpdate)
+            }
+        );
+
+        const hasil = await response.json();
+
+        if (!response.ok || !hasil.success) {
+            alert(hasil.message || "Gagal memperbarui data karyawan.");
+            return;
+        }
+
+        // Muat ulang data dari SQLite
+        await loadKaryawanFromDatabase();
+
+        render();
+
+        alert("Data karyawan berhasil diperbarui!");
+
+    } catch (error) {
+        console.error("Gagal mengedit karyawan:", error);
+        alert("Tidak dapat terhubung ke server.");
+    }
 };
-$("reset").onclick = () => { if (confirm("Hapus seluruh catatan absensi yang tersimpan?")) { attendance = {}; save(); render(); } };
+
+$("deleteEmployee").onclick = async () => {
+    const id = prompt("Masukkan ID karyawan yang akan dinonaktifkan:");
+    if (id === null || !id.trim()) return;
+
+    const normalizedId = id.trim();
+
+    // Cari karyawan berdasarkan ID di seluruh kelompok.
+    const semuaKaryawan = [];
+
+    groups.forEach(g => {
+        g.employees.forEach(e => {
+            if (String(e[0]).trim() === normalizedId) {
+                semuaKaryawan.push({
+                    employee: e,
+                    placement: `Shift ${employeeShift(e)}`
+                });
+            }
+        });
+    });
+
+    nonShiftGroupsSiang.forEach(g => {
+        g.employees.forEach(e => {
+            if (String(e[0]).trim() === normalizedId) {
+                semuaKaryawan.push({
+                    employee: e,
+                    placement: "Nonshift Siang"
+                });
+            }
+        });
+    });
+
+    nonShiftGroupsMalam.forEach(g => {
+        g.employees.forEach(e => {
+            if (String(e[0]).trim() === normalizedId) {
+                semuaKaryawan.push({
+                    employee: e,
+                    placement: "Nonshift Malam"
+                });
+            }
+        });
+    });
+
+    if (semuaKaryawan.length === 0) {
+        alert("Karyawan tidak ditemukan di daftar aktif.");
+        return;
+    }
+
+    if (semuaKaryawan.length > 1) {
+        alert("ID ditemukan lebih dari satu kali. Periksa data karyawan terlebih dahulu.");
+        return;
+    }
+
+    const target = semuaKaryawan[0];
+    const employee = target.employee;
+
+    const konfirmasi = confirm(
+        `Nonaktifkan karyawan berikut?\n\n` +
+        `ID: ${employee[0]}\n` +
+        `Nama: ${employee[1]}\n` +
+        `Jabatan: ${employee[2]}\n` +
+        `Penempatan: ${target.placement}\n\n` +
+        `Riwayat absensi, jadwal, dan cuti akan tetap tersimpan.`
+    );
+
+    if (!konfirmasi) return;
+
+    try {
+        const response = await fetch(
+            `/api/karyawan/${encodeURIComponent(normalizedId)}`,
+            {
+                method: "DELETE"
+            }
+        );
+
+        const hasil = await response.json();
+
+        if (!response.ok || !hasil.success) {
+            alert(hasil.message || "Gagal menonaktifkan karyawan.");
+            return;
+        }
+
+        // Ambil kembali daftar karyawan aktif dari database.
+        await loadKaryawanFromDatabase();
+
+        render();
+
+        alert("Karyawan berhasil dinonaktifkan. Riwayat absensi tetap tersimpan.");
+
+    } catch (error) {
+        console.error("Gagal menonaktifkan karyawan:", error);
+        alert("Tidak dapat terhubung ke server.");
+    }
+};
+
+$("archiveEmployee").onclick = async () => {
+    try {
+        // Ambil riwayat absensi karyawan arsip.
+        const responseRiwayat = await fetch(
+            `/api/absensi/karyawan/${encodeURIComponent(id)}`
+        );
+
+        const hasilRiwayat = await responseRiwayat.json();
+
+        if (!responseRiwayat.ok || !hasilRiwayat.success) {
+            alert("Gagal mengambil riwayat absensi karyawan.");
+            return;
+        }
+
+        const daftarRiwayat = hasilRiwayat.data.length
+            ? hasilRiwayat.data.map(item =>
+                `${item.tanggal} : ${item.status}`
+            ).join("\n")
+            : "Belum ada riwayat absensi.";
+
+        // Tampilkan riwayat sebelum menawarkan aktivasi kembali.
+        alert(
+            `RIWAYAT ABSENSI KARYAWAN\n\n` +
+            `ID: ${target.id}\n` +
+            `Nama: ${target.nama}\n` +
+            `Jabatan: ${target.jabatan}\n\n` +
+            `TOTAL RIWAYAT: ${hasilRiwayat.total}\n\n` +
+            daftarRiwayat
+        );
+
+        if (!confirm(
+            `Apakah karyawan ini ingin diaktifkan kembali?\n\n` +
+            `ID: ${target.id}\n` +
+            `Nama: ${target.nama}`
+        )) return;
+
+        const responseAktif = await fetch(
+            `/api/karyawan/${encodeURIComponent(id)}/aktif`,
+            { method: "PUT" }
+        );
+
+        const hasilAktif = await responseAktif.json();
+
+        if (!responseAktif.ok || !hasilAktif.success) {
+            alert(hasilAktif.message || "Gagal mengaktifkan karyawan.");
+            return;
+        }
+
+        await loadKaryawanFromDatabase();
+        render();
+
+        alert("Karyawan berhasil diaktifkan kembali!");
+
+    } catch (error) {
+        console.error("Gagal memproses arsip:", error);
+        alert("Tidak dapat terhubung ke server.");
+    }
+};
+
 $("exportExcel").onclick = () => {
     const dates = dateList();
     const isNonShift = $("attendanceType").value.startsWith("NONSHIFT");
