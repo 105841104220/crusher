@@ -810,6 +810,124 @@ function getTotalEmployeeCount() {
 
     return shiftCount + nonShiftCount;
 }
+
+function updateHadirJabatanPerHari(dates) {
+    const hasil = [];
+    const semuaJabatan = new Set();
+
+    dates.forEach(date => {
+        const hitungan = {};
+
+        // Menghitung karyawan Shift A, B, dan C
+        groups.forEach((group, gi) => {
+            group.employees.forEach((employee, ei) => {
+                const employeeKey = `${gi}-${ei}`;
+                const status = shiftRemark(employeeKey, employee, date);
+
+                if (String(status).trim().toUpperCase() !== "HADIR") {
+                    return;
+                }
+
+                const jabatan = String(employee[2] || "Tidak diketahui").trim();
+
+                hitungan[jabatan] = (hitungan[jabatan] || 0) + 1;
+                semuaJabatan.add(jabatan);
+            });
+        });
+
+        // Menghitung karyawan Nonshift Siang dan Malam
+        const periodeNonShift = [
+            {
+                label: "NONSHIFT SIANG",
+                groups: nonShiftGroupsSiang
+            },
+            {
+                label: "NONSHIFT MALAM",
+                groups: nonShiftGroupsMalam
+            }
+        ];
+
+        periodeNonShift.forEach(period => {
+            period.groups.forEach(group => {
+                group.employees.forEach(employee => {
+                    const entryKey =
+                        `NONSHIFT_${period.label}_${employee[0]}|${dateKey(date)}|KETERANGAN`;
+
+                    const status = attendance[entryKey] || "";
+
+                    if (String(status).trim().toUpperCase() !== "HADIR") {
+                        return;
+                    }
+
+                    const jabatan = String(employee[2] || "Tidak diketahui").trim();
+
+                    hitungan[jabatan] = (hitungan[jabatan] || 0) + 1;
+                    semuaJabatan.add(jabatan);
+                });
+            });
+        });
+
+        hasil.push({
+            tanggal: date,
+            hitungan,
+            total: Object.values(hitungan).reduce((total, jumlah) => total + jumlah, 0)
+        });
+    });
+
+    // Urutkan nama jabatan
+    const daftarJabatan = [...semuaJabatan].sort((a, b) =>
+        a.localeCompare(b, "id")
+    );
+
+    // Buat kartu rekap setiap tanggal
+    // Buat kartu rekap setiap tanggal
+    $("rekapHadirJabatanBody").innerHTML = hasil.map(item => `
+    <div class="w-full">
+
+        <!-- Header tanggal -->
+        <div class="mb-3 flex items-center justify-between">
+            <h4 class="font-bold text-slate-700">
+                ${item.tanggal.toLocaleDateString("id-ID", {
+        weekday: "long",
+        day: "2-digit",
+        month: "long",
+        year: "numeric"
+    })}
+            </h4>
+
+            <span class="rounded-lg bg-emerald-100 px-3 py-1 text-sm font-bold text-emerald-700">
+                Total: ${item.total} orang
+            </span>
+        </div>
+
+        <!-- Kartu setiap jabatan -->
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+
+            ${daftarJabatan.map((jabatan, index) => `
+                <div class="relative overflow-hidden rounded-xl border border-emerald-100 bg-gradient-to-br from-white to-emerald-50 p-4 shadow-sm">
+
+                    <div class="absolute -right-3 -top-3 h-14 w-14 rounded-full bg-emerald-100 opacity-50"></div>
+
+                    <p class="relative truncate text-xs font-semibold text-slate-500">
+                        ${esc(jabatan)}
+                    </p>
+
+                    <p class="relative mt-2 text-3xl font-bold text-emerald-700">
+                        ${item.hitungan[jabatan] || 0}
+                    </p>
+
+                    <p class="relative mt-1 text-xs text-slate-500">
+                        Karyawan Hadir
+                    </p>
+
+                </div>
+            `).join("")}
+
+        </div>
+    </div>
+`).join("");
+}
+
 function updateRemarkStats(dates) {
     const counts = {
         HADIR: 0, TERLAMBAT: 0, IZIN: 0, SAKIT: 0,
@@ -870,6 +988,8 @@ function updateRemarkStats(dates) {
     $("setengahHariCount").textContent = counts.SETENGAH_HARI;
     $("liburCount").textContent = counts.LIBUR;
 
+    // Perbarui rekap kehadiran berdasarkan jabatan per tanggal
+    updateHadirJabatanPerHari(dates);
     bindRemarkCards(dates);
 }
 function bindRemarkCards(dates) {
