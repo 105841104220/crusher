@@ -7,8 +7,10 @@ async function main() {
     const username = process.env.ADMIN_USERNAME;
     const password = process.env.ADMIN_PASSWORD;
 
+    // Jika variabel tidak tersedia, lewati proses pembuatan Admin.
     if (!username || !password) {
-        throw new Error("ADMIN_USERNAME dan ADMIN_PASSWORD wajib diisi.");
+        console.log("Variabel Admin tidak tersedia. Proses dilewati.");
+        return;
     }
 
     const existingAdmin = await prisma.admin.findUnique({
@@ -16,7 +18,7 @@ async function main() {
     });
 
     if (existingAdmin) {
-        console.log("Admin dengan username tersebut sudah ada.");
+        console.log("Admin sudah tersedia. Tidak membuat akun duplikat.");
         return;
     }
 
