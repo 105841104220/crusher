@@ -904,11 +904,12 @@ function updateHadirJabatanPerHari(dates) {
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
 
             ${daftarJabatan.map((jabatan, index) => `
-                <div class="relative overflow-hidden rounded-xl border border-emerald-100 bg-gradient-to-br from-white to-emerald-50 p-4 shadow-sm">
+                <div class="relative min-w-0 rounded-xl border border-emerald-100 bg-gradient-to-br from-white to-emerald-50 p-4 shadow-sm">
 
                     <div class="absolute -right-3 -top-3 h-14 w-14 rounded-full bg-emerald-100 opacity-50"></div>
 
-                    <p class="relative truncate text-xs font-semibold text-slate-500">
+                    <p class="relative whitespace-normal break-words text-xs font-semibold leading-relaxed text-slate-600"
+                    style="min-height: 32px; overflow: visible;">
                         ${esc(jabatan)}
                     </p>
 
@@ -1147,7 +1148,7 @@ function render() {
 
             dates.forEach((d, dateIndex) => {
                 const shift = defaultShift(dateIndex);
-                const k = remarkKey(empid, d);
+                const k = remarkKey(String(e[0]), d);
                 const remark = shiftRemark(empid, e, d) || "";
                 if (shift === "PAGI") present++;
                 else if (shift === "MALAM") leave++;
