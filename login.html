@@ -1,13 +1,12 @@
-
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login Admin | CRUSHER LIPE</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet"
-        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 
     <style>
         body {
@@ -23,6 +22,7 @@
                 opacity: 0;
                 transform: translateY(22px);
             }
+
             to {
                 opacity: 1;
                 transform: translateY(0);
@@ -31,13 +31,13 @@
 
         .industrial-bg {
             background:
-                radial-gradient(circle at 80% 20%, rgba(56,189,248,.18), transparent 35%),
+                radial-gradient(circle at 80% 20%, rgba(56, 189, 248, .18), transparent 35%),
                 linear-gradient(145deg, #020617, #082f49 55%, #075985);
         }
 
         .input-field:focus {
             border-color: #0284c7;
-            box-shadow: 0 0 0 4px rgba(14,165,233,.12);
+            box-shadow: 0 0 0 4px rgba(14, 165, 233, .12);
         }
     </style>
 </head>
@@ -46,10 +46,12 @@
 
     <main class="flex min-h-screen items-center justify-center p-4 lg:p-8">
 
-        <div class="login-card grid w-full max-w-6xl overflow-hidden rounded-[28px] bg-white shadow-2xl lg:min-h-[650px] lg:grid-cols-2">
+        <div
+            class="login-card grid w-full max-w-6xl overflow-hidden rounded-[28px] bg-white shadow-2xl lg:min-h-[650px] lg:grid-cols-2">
 
             <!-- PANEL KIRI -->
-            <section class="industrial-bg relative hidden overflow-hidden p-12 text-white lg:flex lg:flex-col lg:justify-between">
+            <section
+                class="industrial-bg relative hidden overflow-hidden p-12 text-white lg:flex lg:flex-col lg:justify-between">
 
                 <div class="absolute -right-24 -top-24 h-80 w-80 rounded-full border border-white/10"></div>
                 <div class="absolute -right-12 -top-12 h-56 w-56 rounded-full border border-white/10"></div>
@@ -57,7 +59,8 @@
 
                 <div class="relative z-10">
                     <div class="flex items-center gap-4">
-                        <div class="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-xl font-black shadow-lg backdrop-blur">
+                        <div
+                            class="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-xl font-black shadow-lg backdrop-blur">
                             CL
                         </div>
 
@@ -73,7 +76,8 @@
                 </div>
 
                 <div class="relative z-10 max-w-md">
-                    <div class="mb-6 inline-flex items-center gap-2 rounded-full border border-sky-300/20 bg-sky-300/10 px-4 py-2 text-xs font-bold text-sky-200">
+                    <div
+                        class="mb-6 inline-flex items-center gap-2 rounded-full border border-sky-300/20 bg-sky-300/10 px-4 py-2 text-xs font-bold text-sky-200">
                         <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
                         ADMINISTRATOR ACCESS
                     </div>
@@ -105,7 +109,8 @@
                     </div>
                 </div>
 
-                <div class="relative z-10 flex items-center justify-between border-t border-white/10 pt-6 text-xs text-slate-400">
+                <div
+                    class="relative z-10 flex items-center justify-between border-t border-white/10 pt-6 text-xs text-slate-400">
                     <span>CRUSHER LIPE SYSTEM</span>
                     <span>© 2026</span>
                 </div>
@@ -119,7 +124,8 @@
 
                     <!-- LOGO MOBILE -->
                     <div class="mb-10 text-center lg:hidden">
-                        <div class="industrial-bg mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl text-xl font-black text-white shadow-lg">
+                        <div
+                            class="industrial-bg mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl text-xl font-black text-white shadow-lg">
                             CL
                         </div>
                         <h1 class="text-xl font-black tracking-wider text-slate-900">
@@ -131,7 +137,8 @@
                     </div>
 
                     <div class="mb-9">
-                        <div class="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
+                        <div
+                            class="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
                             <i class="fa-solid fa-shield-halved text-lg"></i>
                         </div>
 
@@ -149,52 +156,39 @@
 
                         <!-- USERNAME -->
                         <div>
-                            <label for="username"
-                                class="mb-2 block text-sm font-bold text-slate-700">
+                            <label for="username" class="mb-2 block text-sm font-bold text-slate-700">
                                 Username Admin
                             </label>
 
                             <div class="relative">
-                                <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400">
+                                <div
+                                    class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400">
                                     <i class="fa-solid fa-user"></i>
                                 </div>
 
-                                <input
-                                    type="text"
-                                    id="username"
-                                    autocomplete="username"
-                                    required
+                                <input type="text" id="username" autocomplete="username" required
                                     placeholder="Masukkan username"
-                                    class="input-field w-full rounded-xl border border-slate-200 bg-slate-50 py-3.5 pl-11 pr-4 text-sm text-slate-800 outline-none transition"
-                                >
+                                    class="input-field w-full rounded-xl border border-slate-200 bg-slate-50 py-3.5 pl-11 pr-4 text-sm text-slate-800 outline-none transition">
                             </div>
                         </div>
 
                         <!-- PASSWORD -->
                         <div>
-                            <label for="password"
-                                class="mb-2 block text-sm font-bold text-slate-700">
+                            <label for="password" class="mb-2 block text-sm font-bold text-slate-700">
                                 Password
                             </label>
 
                             <div class="relative">
-                                <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400">
+                                <div
+                                    class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400">
                                     <i class="fa-solid fa-lock"></i>
                                 </div>
 
-                                <input
-                                    type="password"
-                                    id="password"
-                                    autocomplete="current-password"
-                                    required
+                                <input type="password" id="password" autocomplete="current-password" required
                                     placeholder="Masukkan password"
-                                    class="input-field w-full rounded-xl border border-slate-200 bg-slate-50 py-3.5 pl-11 pr-12 text-sm text-slate-800 outline-none transition"
-                                >
+                                    class="input-field w-full rounded-xl border border-slate-200 bg-slate-50 py-3.5 pl-11 pr-12 text-sm text-slate-800 outline-none transition">
 
-                                <button
-                                    type="button"
-                                    id="togglePassword"
-                                    aria-label="Tampilkan password"
+                                <button type="button" id="togglePassword" aria-label="Tampilkan password"
                                     class="absolute inset-y-0 right-0 flex items-center px-4 text-slate-400 transition hover:text-sky-700">
                                     <i id="passwordIcon" class="fa-solid fa-eye"></i>
                                 </button>
@@ -202,16 +196,12 @@
                         </div>
 
                         <!-- ERROR MESSAGE -->
-                        <div id="message"
-                            role="alert"
-                            aria-live="polite"
+                        <div id="message" role="alert" aria-live="polite"
                             class="hidden rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
                         </div>
 
                         <!-- LOGIN BUTTON -->
-                        <button
-                            type="submit"
-                            id="loginButton"
+                        <button type="submit" id="loginButton"
                             class="flex w-full items-center justify-center gap-3 rounded-xl bg-slate-900 py-4 text-sm font-extrabold tracking-wide text-white shadow-lg shadow-slate-900/15 transition hover:-translate-y-0.5 hover:bg-sky-800 hover:shadow-sky-900/20 disabled:cursor-not-allowed disabled:opacity-60">
 
                             <i class="fa-solid fa-right-to-bracket"></i>
@@ -236,7 +226,86 @@
 
         </div>
     </main>
-    <script src="script.js"></script>
+    <script>
+        //FITUR HALAMAN LOGIN
+        const loginForm = document.getElementById("loginForm");
+        const message = document.getElementById("message");
+        const loginButton = document.getElementById("loginButton");
+
+        const passwordInput = document.getElementById("password");
+        const togglePassword = document.getElementById("togglePassword");
+        const passwordIcon = document.getElementById("passwordIcon");
+
+        // Tampilkan / sembunyikan password
+        togglePassword.addEventListener("click", () => {
+            const isPassword = passwordInput.type === "password";
+
+            passwordInput.type = isPassword ? "text" : "password";
+
+            passwordIcon.className = isPassword
+                ? "fa-solid fa-eye-slash"
+                : "fa-solid fa-eye";
+
+            togglePassword.setAttribute(
+                "aria-label",
+                isPassword ? "Sembunyikan password" : "Tampilkan password"
+            );
+        });
+
+        // Proses login admin
+        loginForm.addEventListener("submit", async (event) => {
+            event.preventDefault();
+
+            message.classList.add("hidden");
+            loginButton.disabled = true;
+            loginButton.innerHTML = `
+                <i class="fa-solid fa-spinner fa-spin"></i>
+                MEMPROSES LOGIN...
+            `;
+
+            try {
+                const response = await fetch("/api/auth/login", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    credentials: "same-origin",
+                    body: JSON.stringify({
+                        username: document.getElementById("username").value.trim(),
+                        password: passwordInput.value
+                    })
+                });
+
+                const result = await response.json();
+
+                if (!response.ok || !result.success) {
+                    throw new Error(result.message || "Username atau password salah.");
+                }
+
+                window.location.replace("/");
+
+            } catch (error) {
+                message.innerHTML = `
+                    <div class="flex items-start gap-3">
+                        <i class="fa-solid fa-circle-exclamation mt-0.5"></i>
+                        <span></span>
+                    </div>
+                `;
+
+                message.querySelector("span").textContent =
+                    error.message || "Tidak dapat terhubung ke server.";
+
+                message.classList.remove("hidden");
+
+                loginButton.disabled = false;
+                loginButton.innerHTML = `
+                    <i class="fa-solid fa-right-to-bracket"></i>
+                    LOGIN ADMIN
+                `;
+            }
+        });
+    </script>
 
 </body>
+
 </html>
