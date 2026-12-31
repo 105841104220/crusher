@@ -7,13 +7,13 @@ datasource db {
 }
 
 model Employee {
-  id         String   @id
+  id         String  @id
   nama       String
   jabatan    String
   kelompok   String
   jenisKerja String
   shift      String?
-  aktif Boolean @default(true)
+  aktif      Boolean @default(true)
 
   attendance Attendance[]
   schedules  ShiftSchedule[]
@@ -24,7 +24,7 @@ model Employee {
 }
 
 model Attendance {
-  id         Int      @id @default(autoincrement())
+  id         Int    @id @default(autoincrement())
   employeeId String
   tanggal    String
   status     String
@@ -35,7 +35,7 @@ model Attendance {
 }
 
 model ShiftSchedule {
-  id         Int      @id @default(autoincrement())
+  id         Int    @id @default(autoincrement())
   employeeId String
   tanggal    String
   jadwal     String
@@ -46,13 +46,13 @@ model ShiftSchedule {
 }
 
 model Leave {
-  id              Int      @id @default(autoincrement())
-  employeeId      String
-  jenisCuti       String
-  tanggalMulai    String
-  tanggalSelesai  String
-  keterangan      String?
-  status          String   @default("PENDING")
+  id             Int     @id @default(autoincrement())
+  employeeId     String
+  jenisCuti      String
+  tanggalMulai   String
+  tanggalSelesai String
+  keterangan     String?
+  status         String  @default("PENDING")
 
   employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
 
@@ -60,9 +60,23 @@ model Leave {
 }
 
 model Admin {
-  id        Int      @id @default(autoincrement())
-  username  String   @unique
-  password  String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id             Int                  @id @default(autoincrement())
+  username       String               @unique
+  email          String?              @unique
+  password       String
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  passwordResets AdminPasswordReset[]
+}
+
+model AdminPasswordReset {
+  id        Int       @id @default(autoincrement())
+  adminId   Int
+  otpHash   String
+  expiresAt DateTime
+  attempts  Int       @default(0)
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  admin Admin @relation(fields: [adminId], references: [id], onDelete: Cascade)
 }
