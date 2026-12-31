@@ -2828,7 +2828,48 @@ function inisialisasiModalReset() {
         }
     });
 }
+// ===============================
+// LOGOUT ADMIN
+// ===============================
+document.addEventListener("DOMContentLoaded", () => {
+    const btnLogout = document.getElementById("btnLogout");
 
+    if (!btnLogout) return;
+
+    btnLogout.addEventListener("click", async () => {
+        const konfirmasi = confirm("Apakah Anda yakin ingin logout?");
+
+        if (!konfirmasi) return;
+
+        btnLogout.disabled = true;
+        btnLogout.textContent = "Memproses...";
+
+        try {
+            const response = await fetch("/api/auth/logout", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                }
+            });
+
+            const result = await response.json();
+
+            if (!response.ok || !result.success) {
+                throw new Error(result.message || "Logout gagal.");
+            }
+
+            window.location.href = "/login";
+
+        } catch (error) {
+            console.error("Logout error:", error);
+
+            alert(error.message || "Terjadi kesalahan saat logout.");
+
+            btnLogout.disabled = false;
+            btnLogout.textContent = "Logout";
+        }
+    });
+});
 
 
 // Jalankan setelah seluruh elemen HTML tersedia.
