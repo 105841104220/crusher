@@ -1,0 +1,88 @@
+[1mdiff --git a/script.js b/script.js[m
+[1mindex 81fdf2f..de1a062 100644[m
+[1m--- a/script.js[m
+[1m+++ b/script.js[m
+[36m@@ -2957,6 +2957,83 @@[m [mdocument.addEventListener("DOMContentLoaded", () => {[m
+     });[m
+ });[m
+ [m
+[32m+[m[32m//FITUR HALAMAN LOGIN[m
+[32m+[m[32mconst loginForm = document.getElementById("loginForm");[m
+[32m+[m[32mconst message = document.getElementById("message");[m
+[32m+[m[32mconst loginButton = document.getElementById("loginButton");[m
+[32m+[m
+[32m+[m[32mconst passwordInput = document.getElementById("password");[m
+[32m+[m[32mconst togglePassword = document.getElementById("togglePassword");[m
+[32m+[m[32mconst passwordIcon = document.getElementById("passwordIcon");[m
+[32m+[m
+[32m+[m[32m// Tampilkan / sembunyikan password[m
+[32m+[m[32mtogglePassword.addEventListener("click", () => {[m
+[32m+[m[32m    const isPassword = passwordInput.type === "password";[m
+[32m+[m
+[32m+[m[32m    passwordInput.type = isPassword ? "text" : "password";[m
+[32m+[m
+[32m+[m[32m    passwordIcon.className = isPassword[m
+[32m+[m[32m        ? "fa-solid fa-eye-slash"[m
+[32m+[m[32m        : "fa-solid fa-eye";[m
+[32m+[m
+[32m+[m[32m    togglePassword.setAttribute([m
+[32m+[m[32m        "aria-label",[m
+[32m+[m[32m        isPassword ? "Sembunyikan password" : "Tampilkan password"[m
+[32m+[m[32m    );[m
+[32m+[m[32m});[m
+[32m+[m
+[32m+[m[32m// Proses login admin[m
+[32m+[m[32mloginForm.addEventListener("submit", async (event) => {[m
+[32m+[m[32m    event.preventDefault();[m
+[32m+[m
+[32m+[m[32m    message.classList.add("hidden");[m
+[32m+[m[32m    loginButton.disabled = true;[m
+[32m+[m[32m    loginButton.innerHTML = `[m
+[32m+[m[32m                <i class="fa-solid fa-spinner fa-spin"></i>[m
+[32m+[m[32m                MEMPROSES LOGIN...[m
+[32m+[m[32m            `;[m
+[32m+[m
+[32m+[m[32m    try {[m
+[32m+[m[32m        const response = await fetch("/api/auth/login", {[m
+[32m+[m[32m            method: "POST",[m
+[32m+[m[32m            headers: {[m
+[32m+[m[32m                "Content-Type": "application/json"[m
+[32m+[m[32m            },[m
+[32m+[m[32m            credentials: "same-origin",[m
+[32m+[m[32m            body: JSON.stringify({[m
+[32m+[m[32m                username: document.getElementById("username").value.trim(),[m
+[32m+[m[32m                password: passwordInput.value[m
+[32m+[m[32m            })[m
+[32m+[m[32m        });[m
+[32m+[m
+[32m+[m[32m        const result = await response.json();[m
+[32m+[m
+[32m+[m[32m        if (!response.ok || !result.success) {[m
+[32m+[m[32m            throw new Error(result.message || "Username atau password salah.");[m
+[32m+[m[32m        }[m
+[32m+[m
+[32m+[m[32m        window.location.replace("/");[m
+[32m+[m
+[32m+[m[32m    } catch (error) {[m
+[32m+[m[32m        message.innerHTML = `[m
+[32m+[m[32m                    <div class="flex items-start gap-3">[m
+[32m+[m[32m                        <i class="fa-solid fa-circle-exclamation mt-0.5"></i>[m
+[32m+[m[32m                        <span></span>[m
+[32m+[m[32m                    </div>[m
+[32m+[m[32m                `;[m
+[32m+[m
+[32m+[m[32m        message.querySelector("span").textContent =[m
+[32m+[m[32m            error.message || "Tidak dapat terhubung ke server.";[m
+[32m+[m
+[32m+[m[32m        message.classList.remove("hidden");[m
+[32m+[m
+[32m+[m[32m        loginButton.disabled = false;[m
+[32m+[m[32m        loginButton.innerHTML = `[m
+[32m+[m[32m                    <i class="fa-solid fa-right-to-bracket"></i>[m
+[32m+[m[32m                    LOGIN ADMIN[m
+[32m+[m[32m                `;[m
+[32m+[m[32m    }[m
+[32m+[m[32m});[m
+ [m
+ // Jalankan setelah seluruh elemen HTML tersedia.[m
+ if (document.readyState === "loading") {[m
