@@ -108,6 +108,67 @@ router.get("/me", (req, res) => {
     });
 });
 
+
+// SIMPAN EMAIL PEMULIHAN ADMIN
+router.post("/set-recovery-email", async (req, res) => {
+    try {
+        if (!req.session?.admin) {
+            return res.status(401).json({
+                success: false,
+                message: "Silakan login sebagai Admin."
+            });
+        }
+
+        const { email } = req.body;
+
+        if (
+            typeof email !== "string" ||
+            !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Format email tidak valid."
+            });
+        }
+
+        const updatedAdmin = await prisma.admin.update({
+            where: {
+                id: req.session.admin.id
+            },
+            data: {
+                email: email.trim().toLowerCase()
+            },
+            select: {
+                id: true,
+                username: true,
+                email: true
+            }
+        });
+
+        return res.json({
+            success: true,
+            message: "Email pemulihan berhasil disimpan.",
+            admin: updatedAdmin
+        });
+
+    } catch (error) {
+        console.error("Set recovery email error:", error);
+
+        if (error.code === "P2002") {
+            return res.status(409).json({
+                success: false,
+                message: "Email tersebut sudah digunakan akun Admin lain."
+            });
+        }
+
+        return res.status(500).json({
+            success: false,
+            message: "Gagal menyimpan email pemulihan."
+        });
+    }
+});
+
+
 // LOGOUT ADMIN
 router.post("/logout", (req, res) => {
     if (!req.session) {

@@ -2958,6 +2958,132 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 
+// ========================================
+// EMAIL PEMULIHAN ADMIN
+// ========================================
+document.addEventListener("DOMContentLoaded", () => {
+    const btnRecoveryEmail = document.getElementById("btnRecoveryEmail");
+
+    if (!btnRecoveryEmail) return;
+
+    document.body.insertAdjacentHTML("beforeend", `
+        <div id="recoveryEmailModal"
+            class="fixed inset-0 z-[9999] hidden items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+
+            <div class="w-full max-w-md overflow-hidden rounded-3xl bg-white shadow-2xl">
+
+                <div class="border-b border-slate-100 px-6 py-6 text-center">
+                    <div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
+                        <i class="fa-solid fa-envelope text-2xl"></i>
+                    </div>
+
+                    <h2 class="text-xl font-black text-slate-800">
+                        Email Pemulihan Admin
+                    </h2>
+
+                    <p class="mt-2 text-sm text-slate-500">
+                        Masukkan Gmail untuk menerima kode OTP ketika lupa password.
+                    </p>
+                </div>
+
+                <form id="recoveryEmailForm" class="space-y-4 px-6 py-6">
+                    <div>
+                        <label for="recoveryEmailInput"
+                            class="mb-2 block text-sm font-bold text-slate-700">
+                            Alamat Gmail
+                        </label>
+
+                        <input type="email"
+                            id="recoveryEmailInput"
+                            value="syahdanadan24@gmail.com"
+                            required
+                            autocomplete="email"
+                            class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100">
+                    </div>
+
+                    <p id="recoveryEmailMessage"
+                        class="hidden rounded-xl px-4 py-3 text-sm font-medium"></p>
+
+                    <div class="flex gap-3 pt-2">
+                        <button type="button" id="batalRecoveryEmail"
+                            class="flex-1 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-600 hover:bg-slate-100">
+                            Batal
+                        </button>
+
+                        <button type="submit" id="simpanRecoveryEmail"
+                            class="flex-1 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white shadow-lg transition hover:bg-emerald-700">
+                            Simpan Email
+                        </button>
+                    </div>
+                </form>
+
+            </div>
+        </div>
+    `);
+
+    const modal = document.getElementById("recoveryEmailModal");
+    const form = document.getElementById("recoveryEmailForm");
+    const input = document.getElementById("recoveryEmailInput");
+    const message = document.getElementById("recoveryEmailMessage");
+    const btnSimpan = document.getElementById("simpanRecoveryEmail");
+
+    btnRecoveryEmail.addEventListener("click", () => {
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+    });
+
+    function tutupModal() {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+        message.classList.add("hidden");
+    }
+
+    document.getElementById("batalRecoveryEmail")
+        .addEventListener("click", tutupModal);
+
+    modal.addEventListener("click", event => {
+        if (event.target === modal) tutupModal();
+    });
+
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+
+        btnSimpan.disabled = true;
+        btnSimpan.textContent = "Menyimpan...";
+
+        try {
+            const response = await fetch("/api/auth/set-recovery-email", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                credentials: "same-origin",
+                body: JSON.stringify({
+                    email: input.value.trim()
+                })
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.message || "Gagal menyimpan email.");
+            }
+
+            message.textContent = result.message;
+            message.className = "rounded-xl bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700";
+
+            setTimeout(tutupModal, 1500);
+
+        } catch (error) {
+            message.textContent = error.message;
+            message.className = "rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700";
+        } finally {
+            btnSimpan.disabled = false;
+            btnSimpan.textContent = "Simpan Email";
+        }
+    });
+});
+
 
 // Jalankan setelah seluruh elemen HTML tersedia.
 if (document.readyState === "loading") {
