@@ -5,3 +5,8 @@ node_modules
 /generated/prisma
 # SQLite database
 database/*.db
+# Session database
+/data/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
