@@ -2828,28 +2828,110 @@ function inisialisasiModalReset() {
         }
     });
 }
-// ===============================
-// LOGOUT ADMIN
-// ===============================
+
+// ========================================
+// LOGOUT ADMIN - MODERN CONFIRMATION
+// ========================================
 document.addEventListener("DOMContentLoaded", () => {
     const btnLogout = document.getElementById("btnLogout");
 
     if (!btnLogout) return;
 
-    btnLogout.addEventListener("click", async () => {
-        const konfirmasi = confirm("Apakah Anda yakin ingin logout?");
+    // Buat modal konfirmasi
+    document.body.insertAdjacentHTML("beforeend", `
+        <div id="logoutModal"
+            class="fixed inset-0 z-[9999] hidden items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
 
-        if (!konfirmasi) return;
+            <div class="w-full max-w-sm overflow-hidden rounded-3xl bg-white shadow-2xl">
 
-        btnLogout.disabled = true;
-        btnLogout.textContent = "Memproses...";
+                <div class="px-6 pt-7 text-center">
+
+                    <div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-red-50 text-red-600">
+                        <i class="fa-solid fa-right-from-bracket text-2xl"></i>
+                    </div>
+
+                    <h2 class="text-xl font-black text-slate-800">
+                        Konfirmasi Logout
+                    </h2>
+
+                    <p class="mt-2 text-sm leading-relaxed text-slate-500">
+                        Apakah Anda yakin ingin keluar dari sistem
+                        Absensi Karyawan CRUSHER LIPE?
+                    </p>
+
+                </div>
+
+                <div class="flex gap-3 px-6 pb-6 pt-7">
+
+                    <button type="button" id="batalLogout"
+                        class="flex-1 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-600 transition hover:bg-slate-100">
+                        Batal
+                    </button>
+
+                    <button type="button" id="konfirmasiLogout"
+                        class="flex-1 rounded-xl bg-red-600 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-red-200 transition hover:bg-red-700">
+                        Ya, Logout
+                    </button>
+
+                </div>
+
+            </div>
+        </div>
+
+        <div id="logoutToast"
+            class="fixed right-5 top-5 z-[10000] hidden max-w-sm rounded-xl border border-red-200 bg-white px-5 py-4 shadow-xl">
+            <p class="text-sm font-bold text-red-700" id="logoutToastMessage"></p>
+        </div>
+    `);
+
+    const modal = document.getElementById("logoutModal");
+    const batalLogout = document.getElementById("batalLogout");
+    const konfirmasiLogout = document.getElementById("konfirmasiLogout");
+    const toast = document.getElementById("logoutToast");
+    const toastMessage = document.getElementById("logoutToastMessage");
+
+    // Buka modal
+    btnLogout.addEventListener("click", () => {
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+    });
+
+    // Tutup modal
+    function tutupModal() {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+    }
+
+    batalLogout.addEventListener("click", tutupModal);
+
+    modal.addEventListener("click", (event) => {
+        if (event.target === modal) {
+            tutupModal();
+        }
+    });
+
+    // Notifikasi error modern
+    function tampilkanToast(pesan) {
+        toastMessage.textContent = pesan;
+        toast.classList.remove("hidden");
+
+        setTimeout(() => {
+            toast.classList.add("hidden");
+        }, 3500);
+    }
+
+    // Proses logout
+    konfirmasiLogout.addEventListener("click", async () => {
+        konfirmasiLogout.disabled = true;
+        konfirmasiLogout.textContent = "Memproses...";
 
         try {
             const response = await fetch("/api/auth/logout", {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json"
-                }
+                },
+                credentials: "same-origin"
             });
 
             const result = await response.json();
@@ -2858,15 +2940,19 @@ document.addEventListener("DOMContentLoaded", () => {
                 throw new Error(result.message || "Logout gagal.");
             }
 
-            window.location.href = "/login";
+            window.location.replace("/login");
 
         } catch (error) {
             console.error("Logout error:", error);
 
-            alert(error.message || "Terjadi kesalahan saat logout.");
+            tutupModal();
 
-            btnLogout.disabled = false;
-            btnLogout.textContent = "Logout";
+            tampilkanToast(
+                error.message || "Terjadi kesalahan saat logout."
+            );
+
+            konfirmasiLogout.disabled = false;
+            konfirmasiLogout.textContent = "Ya, Logout";
         }
     });
 });
