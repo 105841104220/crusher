@@ -142,6 +142,40 @@
                             class="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm focus:border-sky-500">
                     </div>
                 </div>
+                <div class="space-y-3">
+                    <!-- Pencarian Karyawan -->
+                    <div>
+                        <label class="mb-1 block text-xs font-bold text-slate-600">
+                            Cari Karyawan
+                        </label>
+
+                        <div class="relative">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-slate-400"></i>
+
+                            <input id="cariData" type="text" placeholder="Cari ID atau nama..."
+                                class="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm focus:border-sky-500 focus:ring-2 focus:ring-sky-100 outline-none">
+                        </div>
+                    </div>
+
+                    <!-- Filter Kelompok Karyawan -->
+                    <div>
+                        <label for="filterKelompok" class="mb-1 block text-xs font-bold text-slate-600">
+                            Kelompok Karyawan
+                        </label>
+
+                        <select id="filterKelompok"
+                            class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100">
+
+                            <option value="">Semua Kelompok Karyawan</option>
+                            <option value="SHIFT A">SHIFT A</option>
+                            <option value="SHIFT B">SHIFT B</option>
+                            <option value="SHIFT C">SHIFT C</option>
+                            <option value="NONSHIFT SIANG">NONSHIFT SIANG</option>
+                            <option value="NONSHIFT MALAM">NONSHIFT MALAM</option>
+
+                        </select>
+                    </div>
+                </div>
 
                 <div>
                     <label class="mb-1 block text-xs font-bold text-slate-600">Jenis Transaksi</label>
@@ -257,6 +291,16 @@
                             Nama Karyawan
                         </label>
 
+                        <!-- Pencarian Karyawan -->
+                        <div class="relative mb-2">
+                            <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+
+                            <input type="text" id="cariKaryawan" placeholder="Cari ID, nama, atau jabatan karyawan..."
+                                disabled autocomplete="off"
+                                class="w-full rounded-xl border border-slate-300 bg-slate-50 py-2.5 pl-10 pr-3 text-sm outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100 disabled:cursor-not-allowed">
+                        </div>
+
+                        <!-- Dropdown Karyawan -->
                         <select id="employeeId" required disabled
                             class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm">
 
@@ -289,21 +333,27 @@
                     </div>
 
                     <div>
-                        <label id="labelAwal" class="mb-1 block text-sm font-bold text-slate-700">Awal Cuti</label>
-                        <input id="tanggalMulai" type="date" required
-                            class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm">
+                        <label id="labelAwal" class="mb-1 block text-sm font-bold text-slate-700">
+                            Awal Cuti
+                        </label>
+                        <input id="tanggalMulai" type="text" placeholder="Pilih tanggal" autocomplete="off"
+                            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100">
                     </div>
 
                     <div>
-                        <label id="labelAkhir" class="mb-1 block text-sm font-bold text-slate-700">Selesai Cuti</label>
-                        <input id="tanggalSelesai" type="date" required
-                            class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm">
+                        <label id="labelAkhir" class="mb-1 block text-sm font-bold text-slate-700">
+                            Selesai Cuti
+                        </label>
+                        <input id="tanggalSelesai" type="text" placeholder="Pilih tanggal" autocomplete="off"
+                            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100">
                     </div>
 
                     <div id="fieldMasukKerja" class="sm:col-span-2">
-                        <label class="mb-1 block text-sm font-bold text-slate-700">Tanggal Masuk Kerja</label>
-                        <input id="tanggalMasukKerja" type="date"
-                            class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm">
+                        <label class="mb-1 block text-sm font-bold text-slate-700">
+                            Tanggal Masuk Kerja
+                        </label>
+                        <input id="tanggalMasukKerja" type="text" placeholder="Pilih tanggal" autocomplete="off"
+                            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100">
                     </div>
 
                 </div>
