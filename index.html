@@ -1044,212 +1044,352 @@
 
                 <div class="my-5 h-px bg-gradient-to-r from-transparent via-slate-200 to-transparent"></div>
 
+                <!-- MANAJEMEN KARYAWAN -->
+                <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
 
-                <div class="space-y-4">
+                    <!-- Header -->
+                    <div
+                        class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-gradient-to-r from-sky-50 to-white px-5 py-4">
 
-                    <!-- ===================================== -->
-                    <!-- 1. MANAJEMEN KARYAWAN -->
-                    <!-- ===================================== -->
-                    <div class="rounded-2xl border border-sky-100 bg-sky-50/40 p-3">
+                        <div class="flex items-center gap-3">
+                            <div
+                                class="flex h-11 w-11 items-center justify-center rounded-xl bg-sky-600 text-white shadow-sm shadow-sky-200">
+                                <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                                    stroke-width="1.8">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M16 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2m16 0v-2a4 4 0 00-3-3.87M14 3.13a4 4 0 010 7.75M10 7a4 4 0 11-8 0 4 4 0 018 0z"
+                                        transform="translate(2 0)" />
+                                </svg>
+                            </div>
 
-                        <div class="mb-3 flex items-center gap-2">
-                            <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-100 text-sky-700">
-                                👥
-                            </span>
                             <div>
-                                <h3 class="text-xs font-black uppercase tracking-wider text-sky-800">
+                                <h3 class="text-sm font-extrabold tracking-tight text-slate-800">
                                     Manajemen Karyawan
                                 </h3>
-                                <p class="text-[10px] text-slate-500">
-                                    Pengelolaan data dan kelompok karyawan
+                                <p class="mt-0.5 text-xs text-slate-500">
+                                    Kelola data, status, dan kelompok karyawan
                                 </p>
                             </div>
                         </div>
 
-                        <div class="flex flex-wrap gap-2">
-
-                            <button id="addEmployee" type="button"
-                                class="h-10 rounded-xl border border-sky-200 bg-sky-50 px-3.5 text-sm font-black text-sky-700 transition hover:bg-sky-100">
-                                ＋ Tambah
-                            </button>
-
-                            <button id="editEmployee" type="button"
-                                class="h-10 rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-bold text-slate-700 transition hover:bg-slate-50">
-                                ✏️ Edit Karyawan
-                            </button>
-
-                            <button id="deleteEmployee" type="button"
-                                class="h-10 rounded-xl border border-rose-100 bg-rose-50 px-3.5 text-sm font-bold text-rose-700 transition hover:bg-rose-100">
-                                🗑️ Hapus Karyawan
-                            </button>
-
-                            <button id="archiveEmployee" type="button"
-                                class="h-10 rounded-xl border border-amber-200 bg-amber-50 px-3.5 text-sm font-bold text-amber-700 transition hover:bg-amber-100">
-                                📦 Arsip Karyawan
-                            </button>
-
-                            <button id="moveEmployee" type="button"
-                                class="h-10 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 text-sm font-black text-indigo-700 transition hover:bg-indigo-100">
-                                🔄 Pindahkan Karyawan
-                            </button>
-
-                        </div>
+                        <span
+                            class="rounded-full border border-sky-100 bg-sky-50 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-sky-700">
+                            Employee Management
+                        </span>
                     </div>
 
+                    <!-- Action Buttons -->
+                    <div class="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-5">
 
+                        <!-- Tambah Karyawan -->
+                        <button id="addEmployee" type="button"
+                            class="group flex min-h-[108px] flex-col items-start justify-between rounded-xl border border-sky-200 bg-sky-50/70 p-3.5 text-left transition duration-200 hover:-translate-y-0.5 hover:border-sky-400 hover:bg-sky-50 hover:shadow-md">
+
+                            <span
+                                class="flex h-9 w-9 items-center justify-center rounded-lg bg-sky-600 text-white shadow-sm transition group-hover:scale-105">
+                                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                                    stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m-7-7h14" />
+                                </svg>
+                            </span>
+
+                            <span>
+                                <span class="block text-xs font-extrabold text-sky-800">Tambah Karyawan</span>
+                                <span class="mt-1 block text-[10px] text-slate-500">Daftarkan karyawan baru</span>
+                            </span>
+                        </button>
+
+                        <!-- Edit Karyawan -->
+                        <button id="editEmployee" type="button"
+                            class="group flex min-h-[108px] flex-col items-start justify-between rounded-xl border border-slate-200 bg-white p-3.5 text-left transition duration-200 hover:-translate-y-0.5 hover:border-indigo-300 hover:bg-indigo-50/40 hover:shadow-md">
+
+                            <span
+                                class="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-100 text-indigo-600 transition group-hover:scale-105">
+                                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                                    stroke-width="1.8">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M16.862 4.487l1.687-1.688a2.12 2.12 0 013 3l-12.5 12.5-4 1 1-4 10.813-10.812z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 6l3 3" />
+                                </svg>
+                            </span>
+
+                            <span>
+                                <span class="block text-xs font-extrabold text-slate-800">Edit Karyawan</span>
+                                <span class="mt-1 block text-[10px] text-slate-500">Perbarui informasi karyawan</span>
+                            </span>
+                        </button>
+
+                        <!-- Hapus Karyawan -->
+                        <button id="deleteEmployee" type="button"
+                            class="group flex min-h-[108px] flex-col items-start justify-between rounded-xl border border-rose-200 bg-rose-50/40 p-3.5 text-left transition duration-200 hover:-translate-y-0.5 hover:border-rose-400 hover:bg-rose-50 hover:shadow-md">
+
+                            <span
+                                class="flex h-9 w-9 items-center justify-center rounded-lg bg-rose-100 text-rose-600 transition group-hover:scale-105">
+                                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                                    stroke-width="1.8">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M3 6h18M8 6V4h8v2m-9 0l1 14h8l1-14M10 11v5m4-5v5" />
+                                </svg>
+                            </span>
+
+                            <span>
+                                <span class="block text-xs font-extrabold text-rose-800">Hapus Karyawan</span>
+                                <span class="mt-1 block text-[10px] text-slate-500">Hapus data karyawan</span>
+                            </span>
+                        </button>
+
+                        <!-- Arsip Karyawan -->
+                        <button id="archiveEmployee" type="button"
+                            class="group flex min-h-[108px] flex-col items-start justify-between rounded-xl border border-amber-200 bg-amber-50/40 p-3.5 text-left transition duration-200 hover:-translate-y-0.5 hover:border-amber-400 hover:bg-amber-50 hover:shadow-md">
+
+                            <span
+                                class="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-100 text-amber-700 transition group-hover:scale-105">
+                                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                                    stroke-width="1.8">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M3 5h18v4H3zM5 9v11h14V9M10 13h4" />
+                                </svg>
+                            </span>
+
+                            <span>
+                                <span class="block text-xs font-extrabold text-amber-800">Arsip Karyawan</span>
+                                <span class="mt-1 block text-[10px] text-slate-500">Kelola data nonaktif</span>
+                            </span>
+                        </button>
+
+                        <!-- Pindahkan Karyawan -->
+                        <button id="moveEmployee" type="button"
+                            class="group flex min-h-[108px] flex-col items-start justify-between rounded-xl border border-violet-200 bg-violet-50/40 p-3.5 text-left transition duration-200 hover:-translate-y-0.5 hover:border-violet-400 hover:bg-violet-50 hover:shadow-md">
+
+                            <span
+                                class="flex h-9 w-9 items-center justify-center rounded-lg bg-violet-100 text-violet-700 transition group-hover:scale-105">
+                                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                                    stroke-width="1.8">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M17 3l4 4-4 4M21 7H9a4 4 0 00-4 4v1m2 9l-4-4 4-4m-4 4h12a4 4 0 004-4v-1" />
+                                </svg>
+                            </span>
+
+                            <span>
+                                <span class="block text-xs font-extrabold text-violet-800">Pindahkan Karyawan</span>
+                                <span class="mt-1 block text-[10px] text-slate-500">Ubah kelompok atau bagian</span>
+                            </span>
+                        </button>
+
+                    </div>
+                </section>
+                <div class="space-y-4">
                     <!-- ===================================== -->
                     <!-- 2. MANAJEMEN ABSENSI -->
                     <!-- ===================================== -->
-                    <div class="rounded-2xl border border-emerald-100 bg-emerald-50/40 p-3">
+                    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
 
-                        <div class="mb-3 flex items-center gap-2">
-                            <span
-                                class="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">
-                                📋
-                            </span>
+                        <div
+                            class="flex items-center gap-3 border-b border-slate-100 bg-gradient-to-r from-emerald-50 to-white px-5 py-4">
+
+                            <div
+                                class="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm">
+                                <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                                    stroke-width="1.8">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M8 4h8l3 3v13H5V4h3zm0 0v5h8V4M8 14h8m-8 3h5" />
+                                </svg>
+                            </div>
+
                             <div>
-                                <h3 class="text-xs font-black uppercase tracking-wider text-emerald-800">
+                                <h3 class="text-sm font-extrabold tracking-tight text-slate-800">
                                     Manajemen Absensi
                                 </h3>
-                                <p class="text-[10px] text-slate-500">
+                                <p class="mt-0.5 text-xs text-slate-500">
                                     Penyimpanan dan pengaturan data kehadiran
                                 </p>
                             </div>
                         </div>
 
-                        <div class="flex flex-wrap gap-2">
+                        <div class="grid grid-cols-2 gap-3 p-4">
 
+                            <!-- Simpan Absensi -->
                             <button id="saveAttendance" type="button"
-                                class="h-10 rounded-xl border border-emerald-200 bg-emerald-100 px-3.5 text-sm font-black text-emerald-800 transition hover:bg-emerald-200">
-                                💾 Simpan Absensi
+                                class="group flex min-h-[108px] flex-col items-start justify-between rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 text-left transition duration-200 hover:-translate-y-0.5 hover:border-emerald-400 hover:bg-emerald-50 hover:shadow-md">
+
+                                <span
+                                    class="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-600 text-white shadow-sm transition group-hover:scale-105">
+                                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                                        stroke-width="1.8">
+                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                            d="M5 3h12l4 4v14H3V3h2zm2 0v6h10V3M7 21v-7h10v7" />
+                                    </svg>
+                                </span>
+
+                                <span>
+                                    <span class="block text-xs font-extrabold text-emerald-800">
+                                        Simpan Absensi
+                                    </span>
+                                    <span class="mt-1 block text-[10px] text-slate-500">
+                                        Simpan data kehadiran
+                                    </span>
+                                </span>
                             </button>
 
+                            <!-- Reset Absensi -->
                             <button id="reset" type="button"
-                                class="h-10 rounded-xl border border-red-200 bg-white px-3.5 text-sm font-bold text-red-600 transition hover:bg-red-50">
-                                🔄 Reset Absensi
+                                class="group flex min-h-[108px] flex-col items-start justify-between rounded-xl border border-rose-200 bg-rose-50/50 p-3.5 text-left transition duration-200 hover:-translate-y-0.5 hover:border-rose-400 hover:bg-rose-50 hover:shadow-md">
+
+                                <span
+                                    class="flex h-9 w-9 items-center justify-center rounded-lg bg-rose-100 text-rose-600 transition group-hover:scale-105">
+                                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                                        stroke-width="1.8">
+                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                            d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3m4 0l-1-3" />
+                                    </svg>
+                                </span>
+
+                                <span>
+                                    <span class="block text-xs font-extrabold text-rose-800">
+                                        Reset Absensi
+                                    </span>
+                                    <span class="mt-1 block text-[10px] text-slate-500">
+                                        Atur ulang data absensi
+                                    </span>
+                                </span>
                             </button>
 
                         </div>
-                    </div>
+                    </section>
 
 
                     <!-- ===================================== -->
                     <!-- 3. EKSPOR DATA -->
                     <!-- ===================================== -->
-                    <div class="rounded-2xl border border-violet-100 bg-violet-50/40 p-3">
+                    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
 
-                        <div class="mb-3 flex items-center gap-2">
-                            <span
-                                class="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-100 text-violet-700">
-                                📁
-                            </span>
+                        <div
+                            class="flex items-center gap-3 border-b border-slate-100 bg-gradient-to-r from-violet-50 to-white px-5 py-4">
+
+                            <div
+                                class="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-600 text-white shadow-sm">
+                                <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                                    stroke-width="1.8">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M4 4h10l6 6v10H4V4zm10 0v6h6M12 13v6m-3-3l3 3 3-3" />
+                                </svg>
+                            </div>
+
                             <div>
-                                <h3 class="text-xs font-black uppercase tracking-wider text-violet-800">
+                                <h3 class="text-sm font-extrabold tracking-tight text-slate-800">
                                     Ekspor Data
                                 </h3>
-                                <p class="text-[10px] text-slate-500">
+                                <p class="mt-0.5 text-xs text-slate-500">
                                     Unduh dan cetak laporan absensi
                                 </p>
                             </div>
                         </div>
 
-                        <div class="flex flex-wrap items-center gap-2">
+                        <div class="grid grid-cols-2 gap-3 p-4">
 
-                            <!-- EXCEL DENGAN PERIODE -->
-                            <div
-                                class="export-absensi flex h-10 items-center overflow-hidden rounded-xl border border-emerald-200 bg-white shadow-sm">
-
-                                <label for="periodeExcel"
-                                    class="hidden h-full items-center border-r border-emerald-100 bg-emerald-50 px-3 text-xs font-bold text-emerald-700 sm:flex">
-                                    Periode
-                                </label>
-
-                                <input type="month" id="periodeExcel"
-                                    class="h-full w-32 border-0 bg-white px-2 text-xs font-bold text-slate-700 outline-none focus:ring-2 focus:ring-inset focus:ring-emerald-200">
-
-                                <button type="button" id="exportExcel"
-                                    class="h-full border-l border-emerald-200 bg-emerald-50 px-3 text-xs font-black text-emerald-700 transition hover:bg-emerald-100">
-                                    📊 Excel
-                                </button>
-
-                            </div>
-
-                            <button id="export" type="button"
-                                class="h-10 rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-bold text-slate-700 transition hover:bg-slate-50">
-                                📄 CSV
-                            </button>
-
-                            <button id="exportPdf" type="button"
-                                class="h-10 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 text-sm font-bold text-indigo-700 transition hover:bg-indigo-100">
-                                📕 PDF
-                            </button>
-
-                            <button id="exportPng" type="button"
-                                class="h-10 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 text-sm font-bold text-emerald-700 transition hover:bg-emerald-100">
-                                🖼️ PNG
-                            </button>
+                            <!-- Area tombol ekspor -->
+                            <!-- Pertahankan tombol ekspor lama beserta ID masing-masing di sini -->
 
                         </div>
-                    </div>
-
+                    </section>
                 </div>
 
-                <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div class="flex flex-wrap items-center gap-2">
+
+                    <!-- EXCEL DENGAN PERIODE -->
                     <div
-                        class="group relative min-h-28 overflow-hidden rounded-2xl border border-sky-100 bg-white p-4 shadow-[0_8px_24px_rgba(14,165,233,.08)] transition duration-300 hover:-translate-y-1 hover:border-sky-200 hover:shadow-[0_16px_32px_rgba(14,165,233,.14)]">
-                        <div class="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-sky-400 to-blue-600"></div>
-                        <div
-                            class="absolute -right-8 -top-8 h-24 w-24 rounded-full bg-sky-100/70 transition duration-300 group-hover:scale-110">
-                        </div>
-                        <div class="relative flex items-start justify-between gap-3">
-                            <div><span
-                                    class="mb-2 block text-[10px] font-black uppercase tracking-[0.16em] text-sky-600">Shift
-                                    aktif</span><b id="total"
-                                    class="block text-4xl leading-none font-black text-slate-900">0</b><span
-                                    id="totalShiftLabel" class="mt-2 block text-xs font-bold text-slate-500">Total
-                                    karyawan Shift A</span></div>
-                            <div
-                                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-lg text-sky-600 ring-1 ring-sky-100">
-                                ◷</div>
-                        </div>
+                        class="export-absensi flex h-10 items-center overflow-hidden rounded-xl border border-emerald-200 bg-white shadow-sm">
+
+                        <label for="periodeExcel"
+                            class="hidden h-full items-center border-r border-emerald-100 bg-emerald-50 px-3 text-xs font-bold text-emerald-700 sm:flex">
+                            Periode
+                        </label>
+
+                        <input type="month" id="periodeExcel"
+                            class="h-full w-32 border-0 bg-white px-2 text-xs font-bold text-slate-700 outline-none focus:ring-2 focus:ring-inset focus:ring-emerald-200">
+
+                        <button type="button" id="exportExcel"
+                            class="h-full border-l border-emerald-200 bg-emerald-50 px-3 text-xs font-black text-emerald-700 transition hover:bg-emerald-100">
+                            📊 Excel
+                        </button>
+
                     </div>
+
+                    <button id="export" type="button"
+                        class="h-10 rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-bold text-slate-700 transition hover:bg-slate-50">
+                        📄 CSV
+                    </button>
+
+                    <button id="exportPdf" type="button"
+                        class="h-10 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 text-sm font-bold text-indigo-700 transition hover:bg-indigo-100">
+                        📕 PDF
+                    </button>
+
+                    <button id="exportPng" type="button"
+                        class="h-10 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 text-sm font-bold text-emerald-700 transition hover:bg-emerald-100">
+                        🖼️ PNG
+                    </button>
+
+                </div>
+            </div>
+
+            </div>
+
+            <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div
+                    class="group relative min-h-28 overflow-hidden rounded-2xl border border-sky-100 bg-white p-4 shadow-[0_8px_24px_rgba(14,165,233,.08)] transition duration-300 hover:-translate-y-1 hover:border-sky-200 hover:shadow-[0_16px_32px_rgba(14,165,233,.14)]">
+                    <div class="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-sky-400 to-blue-600"></div>
                     <div
-                        class="group relative min-h-28 overflow-hidden rounded-2xl border border-cyan-100 bg-white p-4 shadow-[0_8px_24px_rgba(6,182,212,.07)] transition duration-300 hover:-translate-y-1 hover:border-cyan-200 hover:shadow-[0_16px_32px_rgba(6,182,212,.13)]">
-                        <div class="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-cyan-400 to-teal-500"></div>
-                        <div
-                            class="absolute -right-8 -top-8 h-24 w-24 rounded-full bg-cyan-100/70 transition duration-300 group-hover:scale-110">
-                        </div>
-                        <div class="relative flex items-start justify-between gap-3">
-                            <div><span
-                                    class="mb-2 block text-[10px] font-black uppercase tracking-[0.16em] text-cyan-600">Nonshift</span><b
-                                    id="totalNonShift"
-                                    class="block text-4xl leading-none font-black text-slate-900">0</b><span
-                                    id="totalNonShiftLabel" class="mt-2 block text-xs font-bold text-slate-500">Total
-                                    karyawan nonshift siang</span></div>
-                            <div
-                                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cyan-50 text-lg text-cyan-600 ring-1 ring-cyan-100">
-                                ☀</div>
-                        </div>
+                        class="absolute -right-8 -top-8 h-24 w-24 rounded-full bg-sky-100/70 transition duration-300 group-hover:scale-110">
                     </div>
-                    <div
-                        class="group relative min-h-28 overflow-hidden rounded-2xl border border-violet-100 bg-gradient-to-br from-violet-50/70 to-white p-4 shadow-[0_8px_24px_rgba(139,92,246,.08)] transition duration-300 hover:-translate-y-1 hover:border-violet-200 hover:shadow-[0_16px_32px_rgba(139,92,246,.14)]">
-                        <div class="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-violet-400 to-indigo-600"></div>
+                    <div class="relative flex items-start justify-between gap-3">
+                        <div><span
+                                class="mb-2 block text-[10px] font-black uppercase tracking-[0.16em] text-sky-600">Shift
+                                aktif</span><b id="total"
+                                class="block text-4xl leading-none font-black text-slate-900">0</b><span
+                                id="totalShiftLabel" class="mt-2 block text-xs font-bold text-slate-500">Total
+                                karyawan Shift A</span></div>
                         <div
-                            class="absolute -right-8 -top-8 h-24 w-24 rounded-full bg-violet-100/70 transition duration-300 group-hover:scale-110">
-                        </div>
-                        <div class="relative flex items-start justify-between gap-3">
-                            <div><span
-                                    class="mb-2 block text-[10px] font-black uppercase tracking-[0.16em] text-violet-600">Keseluruhan</span><b
-                                    id="totalAll"
-                                    class="block text-4xl leading-none font-black text-slate-900">0</b><span
-                                    class="mt-2 block text-xs font-bold text-slate-500">Total seluruh karyawan</span>
-                            </div>
-                            <div
-                                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-lg text-violet-600 ring-1 ring-violet-100">
-                                ♙</div>
-                        </div>
+                            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-lg text-sky-600 ring-1 ring-sky-100">
+                            ◷</div>
                     </div>
                 </div>
+                <div
+                    class="group relative min-h-28 overflow-hidden rounded-2xl border border-cyan-100 bg-white p-4 shadow-[0_8px_24px_rgba(6,182,212,.07)] transition duration-300 hover:-translate-y-1 hover:border-cyan-200 hover:shadow-[0_16px_32px_rgba(6,182,212,.13)]">
+                    <div class="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-cyan-400 to-teal-500"></div>
+                    <div
+                        class="absolute -right-8 -top-8 h-24 w-24 rounded-full bg-cyan-100/70 transition duration-300 group-hover:scale-110">
+                    </div>
+                    <div class="relative flex items-start justify-between gap-3">
+                        <div><span
+                                class="mb-2 block text-[10px] font-black uppercase tracking-[0.16em] text-cyan-600">Nonshift</span><b
+                                id="totalNonShift"
+                                class="block text-4xl leading-none font-black text-slate-900">0</b><span
+                                id="totalNonShiftLabel" class="mt-2 block text-xs font-bold text-slate-500">Total
+                                karyawan nonshift siang</span></div>
+                        <div
+                            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cyan-50 text-lg text-cyan-600 ring-1 ring-cyan-100">
+                            ☀</div>
+                    </div>
+                </div>
+                <div
+                    class="group relative min-h-28 overflow-hidden rounded-2xl border border-violet-100 bg-gradient-to-br from-violet-50/70 to-white p-4 shadow-[0_8px_24px_rgba(139,92,246,.08)] transition duration-300 hover:-translate-y-1 hover:border-violet-200 hover:shadow-[0_16px_32px_rgba(139,92,246,.14)]">
+                    <div class="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-violet-400 to-indigo-600"></div>
+                    <div
+                        class="absolute -right-8 -top-8 h-24 w-24 rounded-full bg-violet-100/70 transition duration-300 group-hover:scale-110">
+                    </div>
+                    <div class="relative flex items-start justify-between gap-3">
+                        <div><span
+                                class="mb-2 block text-[10px] font-black uppercase tracking-[0.16em] text-violet-600">Keseluruhan</span><b
+                                id="totalAll" class="block text-4xl leading-none font-black text-slate-900">0</b><span
+                                class="mt-2 block text-xs font-bold text-slate-500">Total seluruh karyawan</span>
+                        </div>
+                        <div
+                            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-lg text-violet-600 ring-1 ring-violet-100">
+                            ♙</div>
+                    </div>
+                </div>
+            </div>
             </div>
         </section>
         <section
