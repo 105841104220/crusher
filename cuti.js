@@ -385,7 +385,7 @@ function isiPilihanKaryawan() {
         }));
 
     dropdownKaryawan.innerHTML =
-        '<option value="">Pilih karyawan</option>' +
+        '<option value=""></option>' +
         daftarKaryawan.map(k => `
             <option value="${escapeHTML(k.id)}">
                 ${escapeHTML(k.id)} - ${escapeHTML(k.nama)} (${escapeHTML(k.jabatan)})
