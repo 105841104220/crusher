@@ -1191,7 +1191,7 @@ function renderAbsentEmployees(dates) {
                         <td class="px-4 py-2.5 font-bold">${esc(employee[1])}</td>
                         <td class="px-4 py-2.5">${esc(group)}</td>
                         <td class="px-4 py-2.5 font-bold ${isOff ? "text-indigo-700" : "text-sky-700"}">
-                            ${isOff ? "LIBUR (OFF)" : esc(remarkLabels[remark] || remark)}
+                            ${isOff ? "LIBUR (OFF) 休息" : esc(remarkLabels[remark] || remark)}
                         </td>
                         <td class="px-4 py-2.5">
                             ${date.toLocaleDateString("id-ID")}
