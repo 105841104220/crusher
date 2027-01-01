@@ -956,25 +956,56 @@
 <body class="min-h-screen bg-slate-100 font-sans text-slate-800">
     <header
         class="border-b border-sky-700/30 bg-gradient-to-r from-slate-950 via-sky-950 to-sky-800 text-white shadow-lg">
-        <div class="flex flex-wrap items-center justify-center gap-2">
 
-            <a href="/cuti.html"
-                class="rounded-xl border border-sky-300/30 bg-sky-600 px-4 py-2.5 text-sm font-bold text-white shadow-lg transition hover:bg-sky-700">
-                <i class="fa-solid fa-calendar-days mr-1"></i>
-                Manajemen Cuti
-            </a>
+        <div class="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-4 px-4 py-6 sm:px-6 lg:px-8">
 
-            <button type="button" id="btnRecoveryEmail"
-                class="rounded-xl border border-emerald-300/30 bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow-lg transition hover:bg-emerald-700">
-                <i class="fa-solid fa-envelope mr-1"></i>
-                Email Pemulihan
-            </button>
+            <div class="flex-1 text-center">
 
-            <button type="button" id="btnLogout"
-                class="rounded-xl border border-red-300/30 bg-red-600 px-4 py-2.5 text-sm font-bold text-white shadow-lg transition hover:bg-red-700">
-                <i class="fa-solid fa-right-from-bracket mr-1"></i>
-                Logout
-            </button>
+                <p
+                    class="mb-2 inline-flex items-center gap-2 rounded-full border border-sky-300/30 bg-sky-400/10 px-4 py-1.5 text-[11px] font-black uppercase tracking-[0.28em] text-sky-200 shadow-[0_8px_24px_rgba(14,165,233,.18)] ring-1 ring-white/10 backdrop-blur-sm">
+
+                    <span class="h-1.5 w-1.5 rounded-full bg-sky-300 shadow-[0_0_10px_2px_rgba(125,211,252,.75)]">
+                    </span>
+
+                    Manajemen Kepegawaian
+                </p>
+
+                <h1
+                    class="text-2xl font-black uppercase tracking-[0.08em] text-white sm:text-3xl [text-shadow:0_2px_0_#38bdf8,0_5px_12px_rgba(2,132,199,.55)]">
+                    ABSENSI KARYAWAN CRUSHER LIPE
+                </h1>
+
+                <div class="mt-1 text-sm text-sky-100">
+                    <span id="shiftHeader">SHIFT A组</span>
+                    · Formulir kehadiran harian
+                </div>
+
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center gap-2">
+
+                <a href="/cuti.html"
+                    class="rounded-xl border border-sky-300/30 bg-sky-600 px-4 py-2.5 text-sm font-bold text-white shadow-lg transition hover:bg-sky-700">
+                    <i class="fa-solid fa-calendar-days mr-1"></i>
+                    Manajemen Cuti
+                </a>
+
+                <button type="button" id="btnRecoveryEmail"
+                    class="rounded-xl border border-emerald-300/30 bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow-lg transition hover:bg-emerald-700">
+
+                    <i class="fa-solid fa-envelope mr-1"></i>
+                    Email Pemulihan
+                </button>
+
+                <button type="button" id="btnLogout"
+                    class="rounded-xl border border-red-300/30 bg-red-600 px-4 py-2.5 text-sm font-bold text-white shadow-lg transition hover:bg-red-700">
+
+                    <i class="fa-solid fa-right-from-bracket mr-1"></i>
+                    Logout
+                </button>
+
+            </div>
+
         </div>
     </header>
     <main class="mx-auto max-w-[1500px] px-3 py-5 sm:px-6 lg:px-8">
