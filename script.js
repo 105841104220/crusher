@@ -1049,6 +1049,7 @@ function renderNonShiftAttendance(dates) {
         renderAbsentEmployees(dateList());
     }));
 }
+
 function renderAbsentEmployees(dates) {
     const remarkLabels = Object.fromEntries(remarks);
     const entries = [];
@@ -1058,48 +1059,156 @@ function renderAbsentEmployees(dates) {
             .trim()
             .toUpperCase()
             .replace(/\s+/g, "_");
-        if (normalized === "MASUK_SETENGAH_HARI") normalized = "SETENGAH_HARI";
+
+        if (normalized === "MASUK_SETENGAH_HARI") {
+            normalized = "SETENGAH_HARI";
+        }
+
         return normalized;
     };
 
     const addEntry = (employee, group, date, remark) => {
         const normalized = normalizeRemark(remark);
+
         if (normalized && normalized !== "HADIR") {
-            entries.push({ employee, group, date, remark: normalized });
+            entries.push({
+                employee,
+                group,
+                date,
+                remark: normalized
+            });
         }
     };
 
-    // Gabungkan karyawan Shift yang sedang dipilih dengan periode Nonshift yang sedang dipilih.
+    // DATA KARYAWAN SHIFT
     visibleGroups().forEach(group => {
         group.employees.forEach(employee => {
-            const employeeIndex = groups[group.gi].employees.indexOf(employee);
+            const employeeIndex =
+                groups[group.gi].employees.indexOf(employee);
+
             const employeeKey = `${group.gi}-${employeeIndex}`;
+
+            dates.forEach((date, dateIndex) => {
+                const scheduledShift = defaultShift(dateIndex);
+
+                // Jadwal OFF otomatis masuk kategori LIBUR
+                if (scheduledShift === "OFF") {
+                    addEntry(employee, group.name, date, "OFF");
+                } else {
+                    const remark = shiftRemark(
+                        employeeKey,
+                        employee,
+                        date
+                    );
+
+                    addEntry(employee, group.name, date, remark);
+                }
+            });
+        });
+    });
+
+    // DATA KARYAWAN NONSHIFT
+    const selectedNonShift =
+        $("nonShiftPeriod")?.value === "MALAM"
+            ? {
+                label: "NONSHIFT MALAM",
+                roster: nonShiftGroupsMalam
+            }
+            : {
+                label: "NONSHIFT SIANG",
+                roster: nonShiftGroupsSiang
+            };
+
+    selectedNonShift.roster.forEach(group => {
+        group.employees.forEach(employee => {
+            const employeeKey =
+                `NONSHIFT_${selectedNonShift.label}_${employee[0]}`;
+
             dates.forEach(date => {
-                const remark = shiftRemark(employeeKey, employee, date);
+                const dayKey = dateKey(date);
+
+                const remark =
+                    attendance[`${employeeKey}|${dayKey}|KETERANGAN`]
+                    || attendance[`${employeeKey}|${dayKey}|SHIFT`]
+                    || "";
+
                 addEntry(employee, group.name, date, remark);
             });
         });
     });
 
-    const selectedNonShift = $("nonShiftPeriod")?.value === "MALAM"
-        ? { label: "NONSHIFT MALAM", roster: nonShiftGroupsMalam }
-        : { label: "NONSHIFT SIANG", roster: nonShiftGroupsSiang };
-    selectedNonShift.roster.forEach(group => group.employees.forEach(employee => {
-        const employeeKey = `NONSHIFT_${selectedNonShift.label}_${employee[0]}`;
-        dates.forEach(date => {
-            const dayKey = dateKey(date);
-            const remark = attendance[`${employeeKey}|${dayKey}|KETERANGAN`]
-                || attendance[`${employeeKey}|${dayKey}|SHIFT`]
-                || attendance[`NONSHIFT_${selectedNonShift.label}_${employee[0]}|${dayKey}|KETERANGAN`]
-                || "";
-            addEntry(employee, group.name, date, remark);
-        });
-    }));
+    // PEMISAHAN STATUS
+    const cutiLiburStatuses = [
+        "CUTI",
+        "OFF",
+        "LIBUR"
+    ];
 
-    $("absentEmployeeList").innerHTML = entries.length
-        ? entries.map(({ employee, group, date, remark }, index) => `<tr class="hover:bg-rose-50/50"><td class="px-4 py-2.5">${index + 1}</td><td class="px-4 py-2.5">${esc(employee[0])}</td><td class="px-4 py-2.5 font-bold">${esc(employee[1])}</td><td class="px-4 py-2.5">${esc(group)}</td><td class="px-4 py-2.5 font-bold text-rose-700">${esc(remarkLabels[remark] || remark)}</td><td class="px-4 py-2.5">${date.toLocaleDateString("id-ID")}</td></tr>`).join("")
-        : '<tr><td colspan="6" class="px-4 py-4 text-center text-sm text-slate-500">Tidak ada karyawan tidak hadir pada periode ini.</td></tr>';
+    const cutiLiburEntries = entries.filter(item =>
+        cutiLiburStatuses.includes(item.remark)
+    );
+
+    const absentEntries = entries.filter(item =>
+        !cutiLiburStatuses.includes(item.remark)
+    );
+
+    // TABEL KARYAWAN TIDAK HADIR
+    $("absentEmployeeList").innerHTML = absentEntries.length
+        ? absentEntries.map(({ employee, group, date, remark }, index) => `
+            <tr class="hover:bg-rose-50/50">
+                <td class="px-4 py-2.5">${index + 1}</td>
+                <td class="px-4 py-2.5">${esc(employee[0])}</td>
+                <td class="px-4 py-2.5 font-bold">${esc(employee[1])}</td>
+                <td class="px-4 py-2.5">${esc(group)}</td>
+                <td class="px-4 py-2.5 font-bold text-rose-700">
+                    ${esc(remarkLabels[remark] || remark)}
+                </td>
+                <td class="px-4 py-2.5">
+                    ${date.toLocaleDateString("id-ID")}
+                </td>
+            </tr>
+        `).join("")
+        : `
+            <tr>
+                <td colspan="6" class="px-4 py-4 text-center text-sm text-slate-500">
+                    Tidak ada karyawan tidak hadir pada periode ini.
+                </td>
+            </tr>
+        `;
+
+    // TABEL KARYAWAN CUTI DAN LIBUR
+    const cutiLiburBody = $("cutiLiburEmployeeList");
+
+    if (cutiLiburBody) {
+        cutiLiburBody.innerHTML = cutiLiburEntries.length
+            ? cutiLiburEntries.map(({ employee, group, date, remark }, index) => {
+                const isOff = remark === "OFF" || remark === "LIBUR";
+
+                return `
+                    <tr class="hover:bg-sky-50/50">
+                        <td class="px-4 py-2.5">${index + 1}</td>
+                        <td class="px-4 py-2.5">${esc(employee[0])}</td>
+                        <td class="px-4 py-2.5 font-bold">${esc(employee[1])}</td>
+                        <td class="px-4 py-2.5">${esc(group)}</td>
+                        <td class="px-4 py-2.5 font-bold ${isOff ? "text-indigo-700" : "text-sky-700"}">
+                            ${isOff ? "LIBUR (OFF)" : esc(remarkLabels[remark] || remark)}
+                        </td>
+                        <td class="px-4 py-2.5">
+                            ${date.toLocaleDateString("id-ID")}
+                        </td>
+                    </tr>
+                `;
+            }).join("")
+            : `
+                <tr>
+                    <td colspan="6" class="px-4 py-4 text-center text-sm text-slate-500">
+                        Tidak ada karyawan cuti atau libur pada periode ini.
+                    </td>
+                </tr>
+            `;
+    }
 }
+
 function render() {
     const attendanceType = $("attendanceType")?.value || "SHIFT";
     document.body.dataset.attendanceType = attendanceType;
