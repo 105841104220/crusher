@@ -3,6 +3,7 @@ const API_KARYAWAN = "/api/karyawan";
 
 let semuaCuti = [];
 let semuaKaryawan = [];
+let karyawanPerKelompok = {};
 
 const el = id => document.getElementById(id);
 
@@ -33,32 +34,43 @@ function escapeHTML(value) {
 async function ambilKaryawan() {
     const response = await fetch(API_KARYAWAN);
 
-    if (!response.ok) throw new Error("Gagal mengambil data karyawan.");
+    if (!response.ok) {
+        throw new Error("Gagal mengambil data karyawan.");
+    }
 
     const hasil = await response.json();
-
     const kelompok = hasil.data || {};
 
-    semuaKaryawan = [
-        ...(kelompok.shiftA || []),
-        ...(kelompok.shiftB || []),
-        ...(kelompok.shiftC || []),
-        ...(kelompok.nonShiftSiang || []),
-        ...(kelompok.nonShiftMalam || [])
-    ].flatMap(grup => grup.employees || [])
+    // Simpan data berdasarkan kelompok
+    karyawanPerKelompok = {
+        "SHIFT A": kelompok.shiftA || [],
+        "SHIFT B": kelompok.shiftB || [],
+        "SHIFT C": kelompok.shiftC || [],
+        "NONSHIFT SIANG": kelompok.nonShiftSiang || [],
+        "NONSHIFT MALAM": kelompok.nonShiftMalam || []
+    };
+
+    // Gabungkan seluruh karyawan untuk kebutuhan fungsi lainnya
+    semuaKaryawan = Object.values(karyawanPerKelompok)
+        .flatMap(grup => grup)
+        .flatMap(grup => grup.employees || [])
         .map(item => ({
             id: item[0],
             nama: item[1],
             jabatan: item[2]
         }));
 
-    semuaKaryawan.sort((a, b) => a.nama.localeCompare(b.nama));
+    semuaKaryawan.sort((a, b) =>
+        a.nama.localeCompare(b.nama)
+    );
+
+    // Reset dropdown kelompok dan karyawan
+    el("kelompokKaryawan").value = "";
 
     el("employeeId").innerHTML =
-        '<option value="">Pilih karyawan</option>' +
-        semuaKaryawan.map(k =>
-            `<option value="${escapeHTML(k.id)}">${escapeHTML(k.id)} - ${escapeHTML(k.nama)} (${escapeHTML(k.jabatan)})</option>`
-        ).join("");
+        '<option value="">Pilih kelompok terlebih dahulu</option>';
+
+    el("employeeId").disabled = true;
 }
 
 async function ambilCuti() {
@@ -230,7 +242,28 @@ function editCuti(id) {
     el("cutiId").value = item.id;
     el("judulModal").textContent = "Edit Riwayat Cuti";
     el("jenisTransaksi").value = "CUTI";
-    el("employeeId").value = item.employeeId;
+
+    // Cari kelompok berdasarkan ID karyawan
+    const kelompok = Object.entries(karyawanPerKelompok).find(
+        ([namaKelompok, daftarGrup]) =>
+            daftarGrup.some(grup =>
+                (grup.employees || []).some(
+                    karyawan => String(karyawan[0]) === String(item.employeeId)
+                )
+            )
+    );
+
+    // Pilih kelompok karyawan
+    if (kelompok) {
+        el("kelompokKaryawan").value = kelompok[0];
+
+        // Muat daftar karyawan dalam kelompok tersebut
+        isiPilihanKaryawan();
+
+        // Pilih karyawan yang sedang diedit
+        el("employeeId").value = String(item.employeeId);
+    }
+
     el("jenisCuti").value = item.jenisCuti || "CUTI";
     el("tanggalJatuhTempo").value = item.tanggalJatuhTempo || "";
     el("tanggalMulai").value = item.tanggalMulai || "";
@@ -319,6 +352,42 @@ el("formCuti").addEventListener("submit", async event => {
     }
 });
 
+function isiPilihanKaryawan() {
+    const kelompokDipilih = el("kelompokKaryawan").value;
+    const dropdownKaryawan = el("employeeId");
+
+    if (!kelompokDipilih) {
+        dropdownKaryawan.innerHTML =
+            '<option value="">Pilih kelompok terlebih dahulu</option>';
+
+        dropdownKaryawan.disabled = true;
+        return;
+    }
+
+    const daftarGrup = karyawanPerKelompok[kelompokDipilih] || [];
+
+    const daftarKaryawan = daftarGrup
+        .flatMap(grup => grup.employees || [])
+        .map(item => ({
+            id: item[0],
+            nama: item[1],
+            jabatan: item[2]
+        }));
+
+    dropdownKaryawan.innerHTML =
+        '<option value="">Pilih karyawan</option>' +
+        daftarKaryawan.map(k => `
+            <option value="${escapeHTML(k.id)}">
+                ${escapeHTML(k.id)} - ${escapeHTML(k.nama)} (${escapeHTML(k.jabatan)})
+            </option>
+        `).join("");
+
+    dropdownKaryawan.disabled = false;
+}
+el("kelompokKaryawan").addEventListener(
+    "change",
+    isiPilihanKaryawan
+);
 el("btnTambah").addEventListener("click", tambahCuti);
 el("btnTutup").addEventListener("click", tutupModal);
 el("btnBatal").addEventListener("click", tutupModal);
