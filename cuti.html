@@ -132,27 +132,61 @@
                     <i class="fa-solid fa-plus mr-1"></i>
                     Tambah Data
                 </button>
+                <button id="btnSimpanSemua" type="button"
+                    class="rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow-md transition hover:bg-emerald-700">
+                    <i class="fa-solid fa-floppy-disk mr-1"></i>
+                    Simpan Semua Data
+                    <span id="jumlahAntrean" class="ml-1 rounded-full bg-white/20 px-2 py-0.5">0</span>
+                </button>
             </div>
 
+
             <!-- PENCARIAN DAN FILTER -->
-            <div class="grid grid-cols-1 gap-3 border-b border-slate-100 bg-slate-50 p-5 md:grid-cols-3">
-                <div class="space-y-3">
-                    <!-- Pencarian Karyawan -->
-                    <div>
-                        <label class="mb-1 block text-xs font-bold text-slate-600">
-                            Cari Karyawan
-                        </label>
+            <div class="grid grid-cols-1 gap-3 border-b border-slate-100 bg-slate-50 p-5 md:grid-cols-3 xl:grid-cols-5">
 
-                        <div class="relative">
-                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-slate-400"></i>
-
-                            <input id="cariData" type="text" placeholder="Cari ID atau nama..."
-                                class="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm focus:border-sky-500 focus:ring-2 focus:ring-sky-100 outline-none">
-                        </div>
+                <!-- PENCARIAN KARYAWAN -->
+                <div>
+                    <label class="mb-1 block text-xs font-bold text-slate-600">
+                        Cari Karyawan
+                    </label>
+                    <div class="relative">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-slate-400"></i>
+                        <input id="cariData" type="text" placeholder="Cari ID atau nama..."
+                            class="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100">
                     </div>
                 </div>
+
+                <!-- FILTER KELOMPOK -->
                 <div>
-                    <label class="mb-1 block text-xs font-bold text-slate-600">Jenis Transaksi</label>
+                    <label class="mb-1 block text-xs font-bold text-slate-600">
+                        Kelompok / Shift
+                    </label>
+                    <select id="filterKelompok"
+                        class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm focus:border-sky-500">
+                        <option value="">Semua Kelompok</option>
+                        <option value="SHIFT A">SHIFT A</option>
+                        <option value="SHIFT B">SHIFT B</option>
+                        <option value="SHIFT C">SHIFT C</option>
+                        <option value="NONSHIFT">NONSHIFT</option>
+                    </select>
+                </div>
+
+                <!-- FILTER JABATAN -->
+                <div>
+                    <label class="mb-1 block text-xs font-bold text-slate-600">
+                        Jabatan
+                    </label>
+                    <select id="filterJabatan"
+                        class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm focus:border-sky-500">
+                        <option value="">Semua Jabatan</option>
+                    </select>
+                </div>
+
+                <!-- FILTER TRANSAKSI -->
+                <div>
+                    <label class="mb-1 block text-xs font-bold text-slate-600">
+                        Jenis Transaksi
+                    </label>
                     <select id="filterTransaksi"
                         class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm focus:border-sky-500">
                         <option value="">Semua Transaksi</option>
@@ -161,8 +195,11 @@
                     </select>
                 </div>
 
+                <!-- FILTER STATUS -->
                 <div>
-                    <label class="mb-1 block text-xs font-bold text-slate-600">Status Pengajuan</label>
+                    <label class="mb-1 block text-xs font-bold text-slate-600">
+                        Status Pengajuan
+                    </label>
                     <select id="filterDiajukan"
                         class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm focus:border-sky-500">
                         <option value="">Semua Status</option>
@@ -172,6 +209,7 @@
                 </div>
 
             </div>
+
 
             <!-- TABEL -->
             <div class="table-scroll">
@@ -321,7 +359,9 @@
                         class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm"
                         placeholder="Masukkan keterangan..."></textarea>
                 </div>
-
+                <div id="pesanValidasi"
+                    class="hidden rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">
+                </div>
                 <div id="fieldDiajukan">
                     <label class="mb-1 block text-sm font-bold text-slate-700">Status Pengajuan</label>
                     <select id="diajukan" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm">
@@ -336,10 +376,10 @@
                         Batal
                     </button>
 
-                    <button id="btnSimpan" type="submit"
-                        class="rounded-xl bg-sky-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-sky-700">
-                        <i class="fa-solid fa-floppy-disk mr-1"></i>
-                        Simpan
+                    <button id="btnTambahKeDaftar" type="submit"
+                        class="rounded-xl bg-sky-600 px-5 py-2.5 text-sm font-bold text-white shadow-md hover:bg-sky-700">
+                        <i class="fa-solid fa-plus mr-1"></i>
+                        Tambahkan ke Daftar
                     </button>
                 </div>
             </form>
@@ -347,8 +387,9 @@
     </div>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <script src="https://npmcdn.com/flatpickr/dist/l10n/id.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tom-select@2.4.3/dist/js/tom-select.complete.min.js"></script>
+    <script src="notifikasi.js"></script>
     <script src="cuti.js"></script>
-
 </body>
 
 </html>

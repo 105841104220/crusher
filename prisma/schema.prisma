@@ -53,8 +53,8 @@ model Leave {
   jenisTransaksi     String   @default("CUTI")
 
   tanggalJatuhTempo  String?
-  tanggalMulai       String
-  tanggalSelesai     String
+  tanggalMulai       String?
+  tanggalSelesai     String?
   tanggalMasukKerja  String?
 
   keterangan         String?

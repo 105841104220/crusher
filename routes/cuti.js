@@ -69,11 +69,29 @@ router.post("/", async (req, res) => {
             diajukan
         } = req.body;
 
-        if (!employeeId || !tanggalMulai || !tanggalSelesai) {
+        const keteranganIsi = String(keterangan || "").trim() !== "";
+
+        if (!employeeId) {
             return res.status(400).json({
                 success: false,
-                message: "ID karyawan, awal cuti, dan selesai cuti wajib diisi."
+                message: "ID karyawan wajib dipilih."
             });
+        }
+
+        if (keteranganIsi) {
+            if (!tanggalMulai || !tanggalSelesai || !tanggalMasukKerja) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Tanggal awal, tanggal selesai, dan tanggal masuk kerja wajib diisi jika keterangan diisi."
+                });
+            }
+
+            if (tanggalMulai > tanggalSelesai) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Tanggal awal cuti tidak boleh melebihi tanggal selesai."
+                });
+            }
         }
 
         if (tanggalMulai > tanggalSelesai) {
@@ -100,8 +118,8 @@ router.post("/", async (req, res) => {
                 jenisCuti: jenisCuti || "CUTI",
                 jenisTransaksi: "CUTI",
                 tanggalJatuhTempo: tanggalJatuhTempo || null,
-                tanggalMulai,
-                tanggalSelesai,
+                tanggalMulai: tanggalMulai || null,
+                tanggalSelesai: tanggalSelesai || null,
                 tanggalMasukKerja: tanggalMasukKerja || null,
                 keterangan: keterangan || null,
                 diajukan: diajukan === true,
@@ -295,6 +313,115 @@ router.delete("/:id", async (req, res) => {
         message:
             "Riwayat cuti dan pembatalan tidak dapat dihapus permanen agar histori dan perhitungan jatuh tempo tetap terjaga."
     });
+});
+
+// ========================================
+// SIMPAN SEMUA DATA CUTI SEKALIGUS
+// ========================================
+router.post("/simpan-massal", async (req, res) => {
+    try {
+        const { dataCuti } = req.body;
+
+        if (!Array.isArray(dataCuti) || dataCuti.length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: "Belum ada data cuti untuk disimpan."
+            });
+        }
+
+        for (let i = 0; i < dataCuti.length; i++) {
+            const item = dataCuti[i];
+            const keterangan = String(item.keterangan || "").trim();
+
+            if (!item.employeeId) {
+                return res.status(400).json({
+                    success: false,
+                    message: `ID karyawan pada data nomor ${i + 1} wajib diisi.`
+                });
+            }
+
+            if (keterangan !== "") {
+                if (
+                    !item.tanggalMulai ||
+                    !item.tanggalSelesai ||
+                    !item.tanggalMasukKerja
+                ) {
+                    return res.status(400).json({
+                        success: false,
+                        message: `Tanggal awal, tanggal selesai, dan tanggal masuk kerja pada data nomor ${i + 1} wajib diisi karena keterangan telah diisi.`
+                    });
+                }
+
+                if (item.tanggalMulai > item.tanggalSelesai) {
+                    return res.status(400).json({
+                        success: false,
+                        message: `Tanggal cuti nomor ${i + 1} tidak valid.`
+                    });
+                }
+            }
+        }
+
+        const employeeIds = [
+            ...new Set(dataCuti.map(item => String(item.employeeId).trim()))
+        ];
+
+        const karyawan = await prisma.employee.findMany({
+            where: {
+                id: { in: employeeIds }
+            },
+            select: {
+                id: true
+            }
+        });
+
+        const idValid = new Set(karyawan.map(item => item.id));
+        const tidakDitemukan = employeeIds.filter(id => !idValid.has(id));
+
+        if (tidakDitemukan.length > 0) {
+            return res.status(404).json({
+                success: false,
+                message: `Karyawan tidak ditemukan: ${tidakDitemukan.join(", ")}`
+            });
+        }
+
+        const hasil = await prisma.$transaction(
+            dataCuti.map(item =>
+                prisma.leave.create({
+                    data: {
+                        employee: {
+                            connect: {
+                                id: String(item.employeeId).trim()
+                            }
+                        },
+                        jenisCuti: item.jenisCuti || "CUTI",
+                        jenisTransaksi: "CUTI",
+                        tanggalJatuhTempo: item.tanggalJatuhTempo || null,
+                        tanggalMulai: item.tanggalMulai || null,
+                        tanggalSelesai: item.tanggalSelesai || null,
+                        tanggalMasukKerja: item.tanggalMasukKerja || null,
+                        keterangan: item.keterangan || null,
+                        diajukan: item.diajukan === true,
+                        status: "PENDING"
+                    }
+                })
+            )
+        );
+
+        return res.status(201).json({
+            success: true,
+            message: `${hasil.length} data cuti berhasil disimpan.`,
+            total: hasil.length,
+            data: hasil
+        });
+
+    } catch (error) {
+        console.error("Gagal menyimpan data cuti massal:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Gagal menyimpan seluruh data cuti."
+        });
+    }
 });
 
 module.exports = router;

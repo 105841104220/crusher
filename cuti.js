@@ -2,6 +2,7 @@ const API_CUTI = "/api/cuti";
 const API_KARYAWAN = "/api/karyawan";
 
 let semuaCuti = [];
+let cutiSementara = [];
 let semuaKaryawan = [];
 let karyawanPerKelompok = {};
 
@@ -83,19 +84,39 @@ async function ambilKaryawan() {
         "NONSHIFT MALAM": kelompok.nonShiftMalam || []
     };
 
-    // Gabungkan seluruh karyawan untuk kebutuhan fungsi lainnya
-    semuaKaryawan = Object.values(karyawanPerKelompok)
-        .flatMap(grup => grup)
-        .flatMap(grup => grup.employees || [])
-        .map(item => ({
-            id: item[0],
-            nama: item[1],
-            jabatan: item[2]
-        }));
+    // Gabungkan seluruh karyawan beserta kelompok dan jabatan
+    semuaKaryawan = Object.entries(karyawanPerKelompok)
+        .flatMap(([namaKelompok, grup]) =>
+            grup.flatMap(item =>
+                (item.employees || []).map(karyawan => ({
+                    id: karyawan[0],
+                    nama: karyawan[1],
+                    jabatan: karyawan[2],
+                    kelompok: namaKelompok.startsWith("NONSHIFT")
+                        ? "NONSHIFT"
+                        : namaKelompok
+                }))
+            )
+        );
 
     semuaKaryawan.sort((a, b) =>
         a.nama.localeCompare(b.nama)
     );
+
+    // Isi pilihan jabatan secara otomatis
+    const daftarJabatan = [
+        ...new Set(
+            semuaKaryawan
+                .map(item => String(item.jabatan || "").trim())
+                .filter(Boolean)
+        )
+    ].sort((a, b) => a.localeCompare(b));
+
+    el("filterJabatan").innerHTML =
+        '<option value="">Semua Jabatan</option>' +
+        daftarJabatan.map(jabatan =>
+            `<option value="${escapeHTML(jabatan)}">${escapeHTML(jabatan)}</option>`
+        ).join("");
 
     // Reset dropdown kelompok dan karyawan
     el("kelompokKaryawan").value = "";
@@ -122,25 +143,51 @@ function renderCuti() {
     const cari = el("cariData").value.toLowerCase().trim();
     const transaksi = el("filterTransaksi").value;
     const diajukan = el("filterDiajukan").value;
+    const kelompok = el("filterKelompok").value;
+    const jabatan = el("filterJabatan").value;
 
-    const data = semuaCuti.filter(item => {
+    const dataGabungan = [
+        ...semuaCuti,
+        ...cutiSementara.map(item => ({
+            ...item,
+            isSementara: true
+        }))
+    ];
+
+    const data = dataGabungan.filter(item => {
         const nama = item.employee?.nama || "";
-        const id = item.employee?.id || "";
+        const id = String(item.employee?.id || item.employeeId || "");
+
+        const dataKaryawan = semuaKaryawan.find(
+            k => String(k.id) === id
+        );
+
+        const kelompokKaryawan = dataKaryawan?.kelompok || "";
+
+        const kelompokCocok =
+            !kelompok ||
+            kelompokKaryawan.toUpperCase().includes(kelompok);
+
+        const jabatanCocok =
+            !jabatan ||
+            (item.employee?.jabatan || dataKaryawan?.jabatan || "") === jabatan;
 
         return (
             (!cari || nama.toLowerCase().includes(cari) || id.toLowerCase().includes(cari)) &&
-            (!transaksi || item.jenisTransaksi === transaksi) &&
-            (!diajukan || String(item.diajukan) === diajukan)
+            (!transaksi || (item.jenisTransaksi || "CUTI") === transaksi) &&
+            (!diajukan || String(item.diajukan) === diajukan) &&
+            kelompokCocok &&
+            jabatanCocok
         );
     });
 
-    el("totalRiwayat").textContent = semuaCuti.length;
+    el("totalRiwayat").textContent = dataGabungan.length;
     el("totalCuti").textContent =
-        semuaCuti.filter(x => x.jenisTransaksi === "CUTI").length;
+        dataGabungan.filter(x => (x.jenisTransaksi || "CUTI") === "CUTI").length;
     el("totalBatal").textContent =
-        semuaCuti.filter(x => x.jenisTransaksi === "BATAL CUTI").length;
+        dataGabungan.filter(x => x.jenisTransaksi === "BATAL CUTI").length;
     el("totalBelum").textContent =
-        semuaCuti.filter(x => !x.diajukan).length;
+        dataGabungan.filter(x => !x.diajukan).length;
 
     el("jumlahTampil").textContent = `${data.length} data ditampilkan`;
 
@@ -156,6 +203,7 @@ function renderCuti() {
 
     el("daftarCuti").innerHTML = data.map((item, index) => {
         const batal = item.jenisTransaksi === "BATAL CUTI";
+        const sementara = item.isSementara === true;
 
         const warna = batal
             ? "bg-rose-100 text-rose-700"
@@ -167,44 +215,71 @@ function renderCuti() {
         return `
             <tr class="transition hover:bg-slate-50">
                 <td class="px-4 py-3 font-semibold">${index + 1}</td>
-                <td class="px-4 py-3 font-bold">${escapeHTML(item.employee?.id)}</td>
-                <td class="px-4 py-3 font-semibold">${escapeHTML(item.employee?.nama)}</td>
-                <td class="px-4 py-3">${escapeHTML(item.employee?.jabatan)}</td>
+                <td class="px-4 py-3 font-bold">${escapeHTML(item.employee?.id || item.employeeId)}</td>
+                <td class="px-4 py-3 font-semibold">${escapeHTML(item.employee?.nama || "-")}</td>
+                <td class="px-4 py-3">${escapeHTML(item.employee?.jabatan || "-")}</td>
                 <td class="px-4 py-3 whitespace-nowrap">${formatTanggal(item.tanggalJatuhTempo)}</td>
                 <td class="px-4 py-3 whitespace-nowrap">${labelAwal}</td>
                 <td class="px-4 py-3 whitespace-nowrap">${labelAkhir}</td>
                 <td class="px-4 py-3 whitespace-nowrap">${formatTanggal(item.tanggalMasukKerja)}</td>
                 <td class="max-w-[220px] px-4 py-3">${escapeHTML(item.keterangan || "-")}</td>
                 <td class="px-4 py-3">
-                    <span class="rounded-full px-3 py-1 text-xs font-bold ${item.diajukan ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}">
-                        ${item.diajukan ? "SUDAH" : "BELUM"}
+                    <span class="rounded-full px-3 py-1 text-xs font-bold ${sementara
+                ? "bg-sky-100 text-sky-700"
+                : item.diajukan
+                    ? "bg-emerald-100 text-emerald-700"
+                    : "bg-amber-100 text-amber-700"
+            }">
+                        ${sementara ? "ANTREAN" : item.diajukan ? "SUDAH" : "BELUM"}
                     </span>
                     <div class="mt-1">
                         <span class="rounded-full px-2 py-1 text-[10px] font-bold ${warna}">
-                            ${escapeHTML(item.jenisTransaksi)}
+                            ${escapeHTML(item.jenisTransaksi || "CUTI")}
                         </span>
                     </div>
                 </td>
                 <td class="px-4 py-3">
                     <div class="flex gap-2">
-                        <button type="button" onclick="editCuti(${item.id})"
-                            class="rounded-lg bg-amber-500 px-3 py-2 text-white hover:bg-amber-600"
-                            title="Edit">
-                            <i class="fa-solid fa-pen"></i>
-                        </button>
-
-                        ${!batal && !item.riwayatPembatalan?.length ? `
-                            <button type="button" onclick="batalCuti(${item.id})"
+                        ${sementara ? `
+                            <button type="button"
+                                onclick="hapusCutiSementara(${JSON.stringify(item.idSementara)})"
                                 class="rounded-lg bg-rose-600 px-3 py-2 text-white hover:bg-rose-700"
-                                title="Batal Cuti">
-                                <i class="fa-solid fa-ban"></i>
+                                title="Hapus dari antrean">
+                                <i class="fa-solid fa-trash"></i>
                             </button>
-                        ` : ""}
+                        ` : `
+                            <button type="button" onclick="editCuti(${item.id})"
+                                class="rounded-lg bg-amber-500 px-3 py-2 text-white hover:bg-amber-600"
+                                title="Edit">
+                                <i class="fa-solid fa-pen"></i>
+                            </button>
+
+                            ${!batal && !item.riwayatPembatalan?.length ? `
+                                <button type="button" onclick="batalCuti(${item.id})"
+                                    class="rounded-lg bg-rose-600 px-3 py-2 text-white hover:bg-rose-700"
+                                    title="Batal Cuti">
+                                    <i class="fa-solid fa-ban"></i>
+                                </button>
+                            ` : ""}
+                        `}
                     </div>
                 </td>
             </tr>
         `;
     }).join("");
+}
+
+function hapusCutiSementara(idSementara) {
+    if (!confirm("Hapus data ini dari antrean sementara?")) {
+        return;
+    }
+
+    cutiSementara = cutiSementara.filter(
+        item => item.idSementara !== idSementara
+    );
+
+    perbaruiJumlahAntrean();
+    renderCuti();
 }
 
 function bukaModal() {
@@ -299,7 +374,6 @@ function editCuti(id) {
         pencarianKaryawan.setValue(String(item.employeeId), true);
     }
 
-    el("jenisCuti").value = item.jenisCuti || "CUTI";
     el("tanggalJatuhTempo").value = item.tanggalJatuhTempo || "";
     el("tanggalMulai").value = item.tanggalMulai || "";
     el("tanggalSelesai").value = item.tanggalSelesai || "";
@@ -328,12 +402,9 @@ el("formCuti").addEventListener("submit", async event => {
     const id = el("cutiId").value;
     const transaksi = el("jenisTransaksi").value;
 
-    let url = API_CUTI;
-    let method = "POST";
-    let payload;
-
+    // DATA PEMBATALAN CUTI TETAP DISIMPAN LANGSUNG
     if (transaksi === "BATAL CUTI") {
-        payload = {
+        const payload = {
             cutiAsalId: Number(el("cutiAsalId").value),
             tanggalBatal: prompt("Masukkan tanggal pembatalan (YYYY-MM-DD):"),
             keterangan: el("keterangan").value
@@ -341,51 +412,116 @@ el("formCuti").addEventListener("submit", async event => {
 
         if (!payload.tanggalBatal) return;
 
-        url += "/batal";
-    } else {
-        payload = {
-            employeeId: el("employeeId").value,
-            jenisCuti: el("jenisCuti").value || "CUTI",
-            tanggalJatuhTempo: el("tanggalJatuhTempo").value || null,
-            tanggalMulai: el("tanggalMulai").value,
-            tanggalSelesai: el("tanggalSelesai").value,
-            tanggalMasukKerja: el("tanggalMasukKerja").value || null,
-            keterangan: el("keterangan").value,
-            diajukan: el("diajukan").value === "true"
-        };
+        try {
+            const response = await fetch(`${API_CUTI}/batal`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
 
-        if (id) {
-            url += `/${id}`;
-            method = "PUT";
+            const hasil = await response.json();
+
+            if (!response.ok) {
+                throw new Error(hasil.message || "Gagal mencatat pembatalan.");
+            }
+
+            alert(hasil.message);
+            tutupModal();
+            await ambilCuti();
+
+        } catch (error) {
+            alert(error.message);
         }
+
+        return;
+    }
+
+    // DATA CUTI
+    const payload = {
+        employeeId: el("employeeId").value,
+        jenisCuti: "CUTI",
+        tanggalJatuhTempo: el("tanggalJatuhTempo").value || null,
+        tanggalMulai: el("tanggalMulai").value,
+        tanggalSelesai: el("tanggalSelesai").value,
+        tanggalMasukKerja: el("tanggalMasukKerja").value || null,
+        keterangan: el("keterangan").value,
+        diajukan: el("diajukan").value === "true"
+    };
+
+    const pesanValidasi = el("pesanValidasi");
+    pesanValidasi.classList.add("hidden");
+    pesanValidasi.textContent = "";
+
+    let pesanError = "";
+
+    if (!payload.employeeId) {
+        pesanError = "ID karyawan wajib dipilih.";
+    } else if (payload.keterangan.trim() !== "") {
+        if (!payload.tanggalMulai || !payload.tanggalSelesai || !payload.tanggalMasukKerja) {
+            pesanError = "Jika keterangan diisi, tanggal awal, tanggal selesai, dan tanggal masuk kerja wajib diisi.";
+        } else if (payload.tanggalMulai > payload.tanggalSelesai) {
+            pesanError = "Tanggal awal cuti tidak boleh melebihi tanggal selesai.";
+        }
+    }
+
+    if (pesanError) {
+        pesanValidasi.textContent = pesanError;
+        pesanValidasi.classList.remove("hidden");
+        return;
     }
 
     try {
-        el("btnSimpan").disabled = true;
+        // EDIT DATA LAMA TETAP LANGSUNG DIPERBARUI
+        if (id) {
+            const response = await fetch(`${API_CUTI}/${id}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
 
-        const response = await fetch(url, {
-            method,
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-        });
+            const hasil = await response.json();
 
-        const hasil = await response.json();
+            if (!response.ok) {
+                throw new Error(hasil.message || "Gagal memperbarui data.");
+            }
 
-        if (!response.ok) {
-            throw new Error(hasil.message || "Gagal menyimpan data.");
+            alert(hasil.message);
+        } else {
+            // DATA BARU MASUK KE ANTREAN SEMENTARA
+            const karyawan = semuaKaryawan.find(
+                item => String(item.id) === String(payload.employeeId)
+            );
+
+            cutiSementara.push({
+                ...payload,
+                idSementara: crypto.randomUUID(),
+                employee: karyawan
+            });
+
+            perbaruiJumlahAntrean();
+
+            alert("Data cuti berhasil ditambahkan ke daftar sementara.");
         }
 
-        alert(hasil.message || "Data berhasil disimpan.");
-
         tutupModal();
-        await ambilCuti();
+        renderCuti();
 
     } catch (error) {
         alert(error.message);
-    } finally {
-        el("btnSimpan").disabled = false;
     }
 });
+function perbaruiJumlahAntrean() {
+    const jumlah = el("jumlahAntrean");
+    const tombol = el("btnSimpanSemua");
+
+    if (jumlah) {
+        jumlah.textContent = cutiSementara.length;
+    }
+
+    if (tombol) {
+        tombol.disabled = cutiSementara.length === 0;
+    }
+}
 
 let pencarianKaryawan = null;
 
@@ -459,6 +595,8 @@ el("jenisTransaksi").addEventListener("change", aturJenisTransaksi);
 el("cariData").addEventListener("input", renderCuti);
 el("filterTransaksi").addEventListener("change", renderCuti);
 el("filterDiajukan").addEventListener("change", renderCuti);
+el("filterKelompok").addEventListener("change", renderCuti);
+el("filterJabatan").addEventListener("change", renderCuti);
 
 el("btnLogout").addEventListener("click", async () => {
     if (!confirm("Apakah Anda yakin ingin logout?")) return;
@@ -481,6 +619,7 @@ el("btnLogout").addEventListener("click", async () => {
 async function init() {
     try {
         inisialisasiKalender();
+        perbaruiJumlahAntrean();
         await ambilKaryawan();
         await ambilCuti();
         isiPilihanCutiAsal();
@@ -505,3 +644,58 @@ async function refreshCuti() {
 }
 
 init();
+el("btnSimpanSemua").addEventListener("click", async () => {
+    if (cutiSementara.length === 0) {
+        alert("Belum ada data cuti dalam antrean.");
+        return;
+    }
+
+    if (!confirm(`Simpan ${cutiSementara.length} data cuti sekaligus?`)) {
+        return;
+    }
+
+    const tombol = el("btnSimpanSemua");
+
+    const dataCuti = cutiSementara.map(item => {
+        const { employee, idSementara, ...data } = item;
+        return data;
+    });
+
+    try {
+        tombol.disabled = true;
+        tombol.textContent = "Menyimpan...";
+
+        const response = await fetch(`${API_CUTI}/simpan-massal`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ dataCuti })
+        });
+
+        const hasil = await response.json();
+
+        if (!response.ok) {
+            throw new Error(hasil.message || "Gagal menyimpan data cuti.");
+        }
+
+        cutiSementara = [];
+
+        perbaruiJumlahAntrean();
+
+        await ambilCuti();
+
+        alert(hasil.message || "Seluruh data cuti berhasil disimpan.");
+
+    } catch (error) {
+        alert(error.message);
+    } finally {
+        tombol.innerHTML = `
+            <i class="fa-solid fa-floppy-disk mr-1"></i>
+            Simpan Semua Data
+            <span id="jumlahAntrean" class="ml-1 rounded-full bg-white/20 px-2 py-0.5">${cutiSementara.length}</span>
+        `;
+
+        perbaruiJumlahAntrean();
+    }
+});
