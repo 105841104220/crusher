@@ -1,0 +1,311 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Administrasi Cuti - CRUSHER LIPE</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+    <style>
+        body { background: #f1f5f9; }
+        .table-scroll { overflow-x: auto; }
+        input, select, textarea { outline: none; }
+    </style>
+</head>
+
+<body class="min-h-screen font-sans text-slate-800">
+
+<header class="border-b border-sky-700/30 bg-gradient-to-r from-slate-950 via-sky-950 to-sky-800 text-white shadow-lg">
+    <div class="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-4 px-4 py-6 sm:px-6 lg:px-8">
+        <div class="flex-1 text-center">
+            <p class="mb-2 inline-flex items-center gap-2 rounded-full border border-sky-300/30 bg-sky-400/10 px-4 py-1.5 text-[11px] font-black uppercase tracking-[0.28em] text-sky-200">
+                <span class="h-1.5 w-1.5 rounded-full bg-sky-300"></span>
+                Manajemen Kepegawaian
+            </p>
+
+            <h1 class="text-2xl font-black uppercase tracking-wide text-white sm:text-3xl">
+                ADMINISTRASI CUTI KARYAWAN
+            </h1>
+
+            <div class="mt-1 text-sm text-sky-100">
+                CRUSHER LIPE · Riwayat Cuti dan Pembatalan
+            </div>
+        </div>
+
+        <div class="flex flex-wrap justify-center gap-2">
+            <a href="/"
+                class="rounded-xl border border-sky-300/30 bg-sky-600 px-4 py-2.5 text-sm font-bold text-white shadow-lg transition hover:bg-sky-700">
+                <i class="fa-solid fa-arrow-left mr-1"></i>
+                Kembali ke Absensi
+            </a>
+
+            <button id="btnLogout" type="button"
+                class="rounded-xl border border-red-300/30 bg-red-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-red-700">
+                <i class="fa-solid fa-right-from-bracket mr-1"></i>
+                Logout
+            </button>
+        </div>
+    </div>
+</header>
+
+<main class="mx-auto max-w-[1600px] space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+
+    <!-- RINGKASAN -->
+    <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-bold uppercase text-slate-500">Total Riwayat</p>
+                    <h2 id="totalRiwayat" class="mt-2 text-3xl font-black text-slate-800">0</h2>
+                </div>
+                <i class="fa-solid fa-folder-open text-3xl text-sky-500"></i>
+            </div>
+        </div>
+
+        <div class="rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-bold uppercase text-slate-500">Data Cuti</p>
+                    <h2 id="totalCuti" class="mt-2 text-3xl font-black text-emerald-600">0</h2>
+                </div>
+                <i class="fa-solid fa-calendar-check text-3xl text-emerald-500"></i>
+            </div>
+        </div>
+
+        <div class="rounded-2xl border border-rose-100 bg-white p-5 shadow-sm">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-bold uppercase text-slate-500">Batal Cuti</p>
+                    <h2 id="totalBatal" class="mt-2 text-3xl font-black text-rose-600">0</h2>
+                </div>
+                <i class="fa-solid fa-calendar-xmark text-3xl text-rose-500"></i>
+            </div>
+        </div>
+
+        <div class="rounded-2xl border border-amber-100 bg-white p-5 shadow-sm">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-bold uppercase text-slate-500">Belum Diajukan</p>
+                    <h2 id="totalBelum" class="mt-2 text-3xl font-black text-amber-600">0</h2>
+                </div>
+                <i class="fa-solid fa-clock text-3xl text-amber-500"></i>
+            </div>
+        </div>
+
+    </section>
+
+    <!-- PANEL DATA -->
+    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 p-5">
+            <div>
+                <h2 class="text-lg font-black text-slate-800">
+                    <i class="fa-solid fa-table-list mr-2 text-sky-600"></i>
+                    DATA RIWAYAT CUTI KARYAWAN
+                </h2>
+                <p class="mt-1 text-xs text-slate-500">
+                    Seluruh transaksi cuti dan pembatalan tersimpan sebagai riwayat.
+                </p>
+            </div>
+
+            <button id="btnTambah" type="button"
+                class="rounded-xl bg-sky-600 px-4 py-2.5 text-sm font-bold text-white shadow-md transition hover:bg-sky-700">
+                <i class="fa-solid fa-plus mr-1"></i>
+                Tambah Data
+            </button>
+        </div>
+
+        <!-- PENCARIAN DAN FILTER -->
+        <div class="grid grid-cols-1 gap-3 border-b border-slate-100 bg-slate-50 p-5 md:grid-cols-3">
+
+            <div>
+                <label class="mb-1 block text-xs font-bold text-slate-600">Cari Karyawan</label>
+                <div class="relative">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-slate-400"></i>
+                    <input id="cariData" type="text"
+                        placeholder="Cari ID atau nama..."
+                        class="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm focus:border-sky-500">
+                </div>
+            </div>
+
+            <div>
+                <label class="mb-1 block text-xs font-bold text-slate-600">Jenis Transaksi</label>
+                <select id="filterTransaksi"
+                    class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm focus:border-sky-500">
+                    <option value="">Semua Transaksi</option>
+                    <option value="CUTI">CUTI</option>
+                    <option value="BATAL CUTI">BATAL CUTI</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="mb-1 block text-xs font-bold text-slate-600">Status Pengajuan</label>
+                <select id="filterDiajukan"
+                    class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm focus:border-sky-500">
+                    <option value="">Semua Status</option>
+                    <option value="true">SUDAH</option>
+                    <option value="false">BELUM</option>
+                </select>
+            </div>
+
+        </div>
+
+        <!-- TABEL -->
+        <div class="table-scroll">
+            <table class="w-full min-w-[1450px] border-collapse text-left text-sm">
+
+                <thead class="bg-sky-50 text-xs font-black uppercase tracking-wide text-sky-900">
+                    <tr>
+                        <th class="border-b border-sky-100 px-4 py-3">NO</th>
+                        <th class="border-b border-sky-100 px-4 py-3">ID</th>
+                        <th class="border-b border-sky-100 px-4 py-3">NAMA</th>
+                        <th class="border-b border-sky-100 px-4 py-3">JABATAN</th>
+                        <th class="border-b border-sky-100 px-4 py-3">TGL JT CUTI</th>
+                        <th class="border-b border-sky-100 px-4 py-3">AWAL CUTI / BATAL CUTI</th>
+                        <th class="border-b border-sky-100 px-4 py-3">SELESAI CUTI / BATAL CUTI</th>
+                        <th class="border-b border-sky-100 px-4 py-3">MASUK KERJA</th>
+                        <th class="border-b border-sky-100 px-4 py-3">KETERANGAN</th>
+                        <th class="border-b border-sky-100 px-4 py-3">DIAJUKAN</th>
+                        <th class="border-b border-sky-100 px-4 py-3">AKSI</th>
+                    </tr>
+                </thead>
+
+                <tbody id="daftarCuti" class="divide-y divide-slate-100 text-slate-700">
+                    <tr>
+                        <td colspan="11" class="px-4 py-10 text-center text-slate-400">
+                            Memuat data...
+                        </td>
+                    </tr>
+                </tbody>
+
+            </table>
+        </div>
+
+        <div class="border-t border-slate-100 px-5 py-3 text-xs text-slate-500">
+            <span id="jumlahTampil">0 data ditampilkan</span>
+        </div>
+
+    </section>
+</main>
+
+<!-- MODAL FORM -->
+<div id="modalCuti"
+    class="fixed inset-0 z-50 hidden items-center justify-center overflow-y-auto bg-slate-950/60 p-4">
+
+    <div class="my-auto w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-2xl">
+
+        <div class="flex items-center justify-between bg-gradient-to-r from-slate-950 via-sky-950 to-sky-800 px-5 py-4 text-white">
+            <h2 id="judulModal" class="text-lg font-black">Tambah Riwayat Cuti</h2>
+
+            <button id="btnTutup" type="button"
+                class="rounded-lg px-3 py-1 text-xl hover:bg-white/10">
+                &times;
+            </button>
+        </div>
+
+        <form id="formCuti" class="space-y-4 p-5">
+
+            <input type="hidden" id="cutiId">
+            <input type="hidden" id="cutiAsalId">
+
+            <div>
+                <label class="mb-1 block text-sm font-bold text-slate-700">Jenis Transaksi</label>
+                <select id="jenisTransaksi" required
+                    class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm">
+                    <option value="CUTI">CUTI</option>
+                    <option value="BATAL CUTI">BATAL CUTI</option>
+                </select>
+            </div>
+
+            <div id="pilihKaryawan">
+                <label class="mb-1 block text-sm font-bold text-slate-700">Karyawan</label>
+                <select id="employeeId" required
+                    class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm">
+                    <option value="">Memuat karyawan...</option>
+                </select>
+            </div>
+
+            <div id="pilihCutiAsal" class="hidden">
+                <label class="mb-1 block text-sm font-bold text-slate-700">Pilih Riwayat CUTI Asal</label>
+                <select id="selectCutiAsal"
+                    class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm">
+                    <option value="">Pilih cuti yang akan dibatalkan</option>
+                </select>
+            </div>
+
+            <div id="fieldCuti" class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+
+                <div>
+                    <label class="mb-1 block text-sm font-bold text-slate-700">Tanggal Jatuh Tempo</label>
+                    <input id="tanggalJatuhTempo" type="date"
+                        class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm">
+                </div>
+
+                <div>
+                    <label class="mb-1 block text-sm font-bold text-slate-700">Jenis Cuti</label>
+                    <input id="jenisCuti" type="text" value="CUTI"
+                        class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm">
+                </div>
+
+                <div>
+                    <label id="labelAwal" class="mb-1 block text-sm font-bold text-slate-700">Awal Cuti</label>
+                    <input id="tanggalMulai" type="date" required
+                        class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm">
+                </div>
+
+                <div>
+                    <label id="labelAkhir" class="mb-1 block text-sm font-bold text-slate-700">Selesai Cuti</label>
+                    <input id="tanggalSelesai" type="date" required
+                        class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm">
+                </div>
+
+                <div id="fieldMasukKerja" class="sm:col-span-2">
+                    <label class="mb-1 block text-sm font-bold text-slate-700">Tanggal Masuk Kerja</label>
+                    <input id="tanggalMasukKerja" type="date"
+                        class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm">
+                </div>
+
+            </div>
+
+            <div>
+                <label class="mb-1 block text-sm font-bold text-slate-700">Keterangan</label>
+                <textarea id="keterangan" rows="3"
+                    class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm"
+                    placeholder="Masukkan keterangan..."></textarea>
+            </div>
+
+            <div id="fieldDiajukan">
+                <label class="mb-1 block text-sm font-bold text-slate-700">Status Pengajuan</label>
+                <select id="diajukan"
+                    class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm">
+                    <option value="false">BELUM</option>
+                    <option value="true">SUDAH</option>
+                </select>
+            </div>
+
+            <div class="flex justify-end gap-2 border-t border-slate-100 pt-4">
+                <button id="btnBatal" type="button"
+                    class="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-50">
+                    Batal
+                </button>
+
+                <button id="btnSimpan" type="submit"
+                    class="rounded-xl bg-sky-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-sky-700">
+                    <i class="fa-solid fa-floppy-disk mr-1"></i>
+                    Simpan
+                </button>
+            </div>
+
+        </form>
+    </div>
+</div>
+
+<script src="cuti.js"></script>
+
+</body>
+</html>

@@ -76,6 +76,10 @@ app.use("/api/karyawan", karyawanRoutes);
 const absensiRoutes = require("./routes/absensi");
 app.use("/api/absensi", absensiRoutes);
 
+// API Cuti
+const cutiRoutes = require("./routes/cuti");
+app.use("/api/cuti", cutiRoutes);
+
 // File dan halaman aplikasi hanya bisa diakses setelah login
 app.use(express.static(__dirname));
 

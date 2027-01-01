@@ -45,14 +45,25 @@ model ShiftSchedule {
   @@unique([employeeId, tanggal])
 }
 
+
 model Leave {
-  id             Int     @id @default(autoincrement())
-  employeeId     String
-  jenisCuti      String
-  tanggalMulai   String
-  tanggalSelesai String
-  keterangan     String?
-  status         String  @default("PENDING")
+  id                 Int      @id @default(autoincrement())
+  employeeId         String
+  jenisCuti          String
+  jenisTransaksi     String   @default("CUTI")
+
+  tanggalJatuhTempo  String?
+  tanggalMulai       String
+  tanggalSelesai     String
+  tanggalMasukKerja  String?
+
+  keterangan         String?
+  diajukan           Boolean  @default(false)
+  status             String   @default("PENDING")
+
+  cutiAsalId         Int?
+  cutiAsal           Leave?   @relation("RiwayatPembatalan", fields: [cutiAsalId], references: [id])
+  riwayatPembatalan  Leave[]  @relation("RiwayatPembatalan")
 
   employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
 
