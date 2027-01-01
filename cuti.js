@@ -7,6 +7,39 @@ let karyawanPerKelompok = {};
 
 const el = id => document.getElementById(id);
 
+// ========================================
+// KALENDER MODERN - FLATPICKR
+// ========================================
+
+const kalenderCuti = {};
+
+function inisialisasiKalender() {
+    const daftarTanggal = [
+        "tanggalJatuhTempo",
+        "tanggalMulai",
+        "tanggalSelesai",
+        "tanggalMasukKerja"
+    ];
+
+    daftarTanggal.forEach(id => {
+        const input = el(id);
+
+        if (!input || kalenderCuti[id]) return;
+
+        kalenderCuti[id] = flatpickr(input, {
+            locale: "id",
+            dateFormat: "Y-m-d",
+            altInput: true,
+            altFormat: "d/m/Y",
+            allowInput: true,
+            disableMobile: true,
+            monthSelectorType: "dropdown",
+            animate: true,
+            clickOpens: true,
+            position: "auto"
+        });
+    });
+}
 function formatTanggal(tanggal) {
     if (!tanggal) return "-";
 
@@ -199,8 +232,10 @@ function aturJenisTransaksi() {
     el("employeeId").required = !batal;
     el("selectCutiAsal").required = batal;
 
-    el("tanggalMulai").required = !batal;
-    el("tanggalSelesai").required = !batal;
+    el("tanggalJatuhTempo").required = false;
+    el("tanggalMulai").required = false;
+    el("tanggalSelesai").required = false;
+    el("tanggalMasukKerja").required = false;
 }
 
 function isiPilihanCutiAsal() {
@@ -445,6 +480,7 @@ el("btnLogout").addEventListener("click", async () => {
 
 async function init() {
     try {
+        inisialisasiKalender();
         await ambilKaryawan();
         await ambilCuti();
         isiPilihanCutiAsal();
