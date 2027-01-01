@@ -261,7 +261,7 @@ function editCuti(id) {
         isiPilihanKaryawan();
 
         // Pilih karyawan yang sedang diedit
-        el("employeeId").value = String(item.employeeId);
+        pencarianKaryawan.setValue(String(item.employeeId), true);
     }
 
     el("jenisCuti").value = item.jenisCuti || "CUTI";
@@ -352,9 +352,19 @@ el("formCuti").addEventListener("submit", async event => {
     }
 });
 
+let pencarianKaryawan = null;
+
 function isiPilihanKaryawan() {
     const kelompokDipilih = el("kelompokKaryawan").value;
     const dropdownKaryawan = el("employeeId");
+
+    // Hapus pilihan dan instance sebelumnya
+    if (pencarianKaryawan) {
+        pencarianKaryawan.destroy();
+        pencarianKaryawan = null;
+    }
+
+    dropdownKaryawan.innerHTML = "";
 
     if (!kelompokDipilih) {
         dropdownKaryawan.innerHTML =
@@ -369,7 +379,7 @@ function isiPilihanKaryawan() {
     const daftarKaryawan = daftarGrup
         .flatMap(grup => grup.employees || [])
         .map(item => ({
-            id: item[0],
+            id: String(item[0]),
             nama: item[1],
             jabatan: item[2]
         }));
@@ -383,6 +393,25 @@ function isiPilihanKaryawan() {
         `).join("");
 
     dropdownKaryawan.disabled = false;
+
+    // Aktifkan pencarian di dalam dropdown
+    pencarianKaryawan = new TomSelect("#employeeId", {
+        create: false,
+        maxOptions: null,
+        searchField: ["text"],
+        placeholder: "Cari ID atau nama karyawan...",
+        allowEmptyOption: true,
+        closeAfterSelect: true,
+        render: {
+            no_results: function () {
+                return `
+                    <div class="px-3 py-3 text-center text-sm text-slate-500">
+                        Karyawan tidak ditemukan.
+                    </div>
+                `;
+            }
+        }
+    });
 }
 el("kelompokKaryawan").addEventListener(
     "change",
