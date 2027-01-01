@@ -217,11 +217,10 @@ router.post("/forgot-password", async (req, res) => {
             !process.env.GMAIL_USER ||
             !process.env.GMAIL_APP_PASSWORD
         ) {
-            console.error("Konfigurasi Gmail belum lengkap.");
-
-            return res.status(503).json({
-                success: false,
-                message: "Layanan email sedang tidak tersedia."
+            console.error("Status konfigurasi Gmail:", {
+                gmailUser: Boolean(process.env.GMAIL_USER),
+                gmailAppPassword: Boolean(process.env.GMAIL_APP_PASSWORD),
+                sessionSecret: Boolean(process.env.SESSION_SECRET)
             });
         }
 
