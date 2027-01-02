@@ -2362,10 +2362,13 @@ $("batalPindahkanKaryawan").addEventListener(
 formPindahkanKaryawan.addEventListener("submit", async event => {
     event.preventDefault();
 
+    const button = formPindahkanKaryawan.querySelector(
+        'button[type="submit"]'
+    );
+
     const id = idPindahkanKaryawan.value.trim();
     const kelompok = kelompokTujuanKaryawan.value;
 
-    // Pastikan ID sudah berhasil ditemukan.
     if (
         !dataKaryawanPindahkan ||
         String(dataKaryawanPindahkan.id) !== id
@@ -2374,15 +2377,18 @@ formPindahkanKaryawan.addEventListener("submit", async event => {
         return;
     }
 
-    // Pastikan kelompok tujuan dipilih.
     if (!kelompok) {
         alert("Silakan pilih kelompok tujuan.");
         return;
     }
 
-    // Pastikan kelompok tujuan berbeda dari kelompok saat ini.
     if (kelompok === dataKaryawanPindahkan.kelompok) {
         alert("Karyawan sudah berada di kelompok tersebut.");
+        return;
+    }
+
+    if (!button) {
+        console.error("Tombol submit pemindahan tidak ditemukan.");
         return;
     }
 
@@ -2419,7 +2425,6 @@ formPindahkanKaryawan.addEventListener("submit", async event => {
 
         tutupModalPindahkanKaryawan();
 
-        // Muat ulang daftar karyawan dari database.
         await loadKaryawanFromDatabase();
 
     } catch (error) {
